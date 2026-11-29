@@ -977,6 +977,84 @@ internal class AssetSerializationTests
     }
 
     [Test]
+    public void TestCombinedMeshSerialization()
+    {
+        StapleCodeGeneration.TypeCacheRegistration.RegisterAll();
+
+        var vertices = new Vector3[]
+        {
+            Vector3.Zero,
+            new(0, 1, 0),
+            new(1, 1, 0),
+            new(1, 0, 0),
+        };
+
+        var normals = new Vector3[]
+        {
+            Vector3.Forward,
+            Vector3.Forward,
+            Vector3.Forward,
+            Vector3.Forward,
+        };
+
+        var uvs = new Vector2[]
+        {
+            Vector2.Zero,
+            new(0, 1),
+            new(1, 1),
+            new(1, 0),
+        };
+
+        var indices = new int[]
+        {
+            0, 1, 2, 2, 3, 0,
+        };
+
+        var asset = new CombinedMeshAsset();
+
+        asset.entries.Add(new()
+        {
+            indices = indices,
+            meshTopology = MeshTopology.TriangleStrip,
+            materialGuid = "material-guid",
+            normals = normals,
+            vertices = vertices,
+            uv = uvs,
+        });
+
+        asset.combinedBoundsCenter = Vector3.One * 0.5f;
+        asset.combinedBoundsSize = Vector3.One;
+
+        var result = AssetSerialization.Serialize(asset, StapleSerializationMode.Text);
+
+        Assert.That(result, Is.Not.Null);
+
+        Assert.That(result.typeName, Is.EqualTo(typeof(CombinedMeshAsset).FullName));
+
+        Assert.That(result.parameters.Count, Is.EqualTo(3));
+
+        var back = (CombinedMeshAsset)AssetSerialization.Deserialize(result, StapleSerializationMode.Text);
+
+        Assert.That(back, Is.Not.Null);
+
+        Assert.That(back.entries, Has.Count.EqualTo(1));
+
+        var json = Staple.Tooling.Utilities.ToJson(result);
+
+        result = Staple.Tooling.Utilities.FromJson<SerializableStapleAsset>(json);
+
+        Staple.Tooling.Utilities.ExpandSerializedAsset(result);
+
+        Assert.That(result, Is.Not.Null);
+
+        Assert.That(result.typeName, Is.EqualTo(typeof(CombinedMeshAsset).FullName));
+
+        back = (CombinedMeshAsset)AssetSerialization.Deserialize(result, StapleSerializationMode.Binary);
+
+        Assert.That(back, Is.Not.Null);
+    }
+
+    [Test]
     public void TestTextureBlockSize()
     {
         foreach(var format in Enum.GetValues<TextureFormat>())

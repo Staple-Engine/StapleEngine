@@ -1,13 +1,13 @@
 ﻿using MessagePack;
+using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
-using System;
-using System.Reflection;
-using System.Collections;
-using System.Linq;
-using System.Text.Json;
-using System.Numerics;
 using System.IO.Compression;
+using System.Linq;
+using System.Numerics;
+using System.Reflection;
+using System.Text.Json;
 
 namespace Staple.Internal;
 
@@ -227,739 +227,1209 @@ internal static class StapleSerializer
         return serializer.SerializeList(list);
     }
 
-    /// <summary>
-    /// Serializes a field into an asset container
-    /// </summary>
-    /// <param name="field">The field to serialize</param>
-    /// <param name="instance">The instance of the object we're handling</param>
-    /// <param name="context">The serializer context to store into</param>
-    /// <param name="mode">The serialization mode we want to use</param>
-    public static void SerializeField(FieldInfo field, object instance, StapleSerializerContext context, StapleSerializationMode mode)
+    private static bool HandleTypeSerializersSerialization(object value, StapleSerializerFieldContext field, StapleSerializationMode mode)
     {
-        if (field.GetCustomAttribute<Staple.NonSerializedAttribute>() != null ||
-            field.GetCustomAttribute<System.NonSerializedAttribute>() != null)
+        foreach (var s in TypeSerializers)
         {
-            return;
+            if (s.HandlesType(field.FieldType))
+            {
+                var o = mode != StapleSerializationMode.Binary ? s.SerializeJsonField(value, field.instance.GetType(), field.FieldType, mode) :
+                    s.SerializeField(value, field.instance.GetType(), field.FieldType, mode);
+
+                if (o != null)
+                {
+                    field.SetValue(value.GetType().ToString(), o, false, default);
+
+                    return true;
+                }
+            }
         }
 
-        if (!field.IsPublic && field.GetCustomAttribute<SerializeFieldAttribute>() == null)
-        {
-            return;
-        }
-
-        if (field.FieldType.GetCustomAttribute<SerializeInEditorAttribute>() != null && !Platform.IsEditor)
-        {
-            return;
-        }
-
-        if (IsValidType(field.FieldType))
-        {
-            var value = field.GetValue(instance);
-
-            if (value == null)
-            {
-                return;
-            }
-
-            foreach (var s in TypeSerializers)
-            {
-                if (s.HandlesType(field.FieldType))
-                {
-                    var o = mode != StapleSerializationMode.Binary ? s.SerializeJsonField(value, instance.GetType(), field.FieldType, mode) :
-                        s.SerializeField(value, instance.GetType(), field.FieldType, mode);
-
-                    if (o != null)
-                    {
-                        context.setField(field, value.GetType().ToString(), o, false, default);
-
-                        return;
-                    }
-                }
-            }
-
-            if (field.FieldType.IsArray && IsValidType(field.FieldType.GetElementType()))
-            {
-                var array = (Array)value;
-
-                var elementType = field.FieldType.GetElementType();
-
-                if (elementType.GetInterface(typeof(IGuidAsset).FullName) != null ||
-                    elementType == typeof(IGuidAsset))
-                {
-                    var assetList = new List<string>();
-
-                    foreach (var item in array)
-                    {
-                        if (item is IGuidAsset asset)
-                        {
-                            //Normalize the asset path in case the guid is actually a path
-                            assetList.Add(AssetSerialization.GetAssetPathFromCache(asset.Guid.Guid));
-                        }
-                        else
-                        {
-                            assetList.Add(null);
-                        }
-                    }
-
-                    context.setField(field, field.FieldType.ToString(), assetList.ToArray(), false, default);
-                }
-                else if (elementType == typeof(string))
-                {
-                    context.setField(field, field.FieldType.ToString(), array, false, default);
-                }
-                else if (IsSerializableAsUnmanagedArray(elementType))
-                {
-                    if (field.GetCustomAttribute<SerializeOptimizedAttribute>() is SerializeOptimizedAttribute optimization)
-                    {
-                        var buffer = SerializeUnmanagedArray(array);
-
-                        if (buffer != null)
-                        {
-                            var encoded = EncodeOptimizedSerialization(buffer, optimization.flags);
-
-                            context.setField(field, field.FieldType.ToString(), encoded, true, optimization.flags);
-                        }
-                    }
-                    else if(elementType.IsPrimitive)
-                    {
-                        context.setField(field, field.FieldType.ToString(), value, false, default);
-                    }
-                    else
-                    {
-                        try
-                        {
-                            var newList = new List<object>();
-
-                            foreach (var item in array)
-                            {
-                                try
-                                {
-                                    var container = SerializeContainer(item, mode);
-
-                                    newList.Add(container);
-                                }
-                                catch (Exception e)
-                                {
-                                    Log.Debug($"[{LogTag}] Failed to serialize a {elementType.ToString()} element: {e}");
-                                }
-                            }
-
-                            context.setField(field, field.FieldType.ToString(), newList, false, default);
-                        }
-                        catch (Exception e)
-                        {
-                            Log.Debug($"[{LogTag}] Failed to serialize a {elementType} array: {e}");
-                        }
-                    }
-                }
-                else if (elementType.GetCustomAttribute<SerializableAttribute>() != null)
-                {
-                    try
-                    {
-                        var newList = new List<object>();
-
-                        foreach (var item in array)
-                        {
-                            try
-                            {
-                                var container = SerializeContainer(item, mode);
-
-                                newList.Add(container);
-                            }
-                            catch (Exception e)
-                            {
-                                Log.Debug($"[{LogTag}] Failed to serialize a {elementType.ToString()} element: {e}");
-                            }
-                        }
-
-                        context.setField(field, field.FieldType.ToString(), newList, false, default);
-                    }
-                    catch (Exception e)
-                    {
-                        Log.Debug($"[{LogTag}] Failed to serialize a {elementType} list: {e}");
-                    }
-                }
-                else if (elementType.IsEnum)
-                {
-                    if (elementType.GetCustomAttribute<FlagsAttribute>() != null)
-                    {
-                        var newList = new List<long>();
-
-                        foreach (var item in array)
-                        {
-                            newList.Add((long)item);
-                        }
-
-                        context.setField(field, field.FieldType.ToString(), newList, false, default);
-                    }
-                    else
-                    {
-                        var newList = new List<string>();
-
-                        foreach (var item in array)
-                        {
-                            newList.Add(item.ToString());
-                        }
-
-                        context.setField(field, field.FieldType.ToString(), newList, false, default);
-                    }
-                }
-                else
-                {
-                    foreach (var s in TypeSerializers)
-                    {
-                        if (s.HandlesType(elementType))
-                        {
-                            var newList = new List<object>();
-
-                            foreach (var item in array)
-                            {
-                                var o = mode != StapleSerializationMode.Binary ? s.SerializeJsonField(item, instance.GetType(), elementType, mode) :
-                                    s.SerializeField(item, instance.GetType(), elementType, mode);
-
-                                if (o != null)
-                                {
-                                    newList.Add(o);
-                                }
-                            }
-
-                            context.setField(field, field.FieldType.ToString(), newList, false, default);
-
-                            return;
-                        }
-                    }
-                }
-
-                return;
-            }
-
-            if (field.FieldType.IsGenericType)
-            {
-                if (field.FieldType.GetGenericTypeDefinition() == typeof(List<>))
-                {
-                    var listType = field.FieldType.GetGenericArguments()[0];
-
-                    if (listType != null)
-                    {
-                        if (listType.GetInterface(typeof(IGuidAsset).FullName) != null ||
-                            listType == typeof(IGuidAsset))
-                        {
-                            var newList = new List<string>();
-
-                            var inList = (IList)value;
-
-                            foreach (var item in inList)
-                            {
-                                if (item is IGuidAsset g)
-                                {
-                                    //Normalize the asset path in case the guid is actually a path
-                                    newList.Add(AssetSerialization.GetAssetPathFromCache(g.Guid.Guid));
-                                }
-                                else
-                                {
-                                    newList.Add(null);
-                                }
-                            }
-
-                            context.setField(field, field.FieldType.ToString(), newList, false, default);
-                        }
-                        else if (listType == typeof(string))
-                        {
-                            context.setField(field, field.FieldType.ToString(), value, false, default);
-                        }
-                        else if (IsSerializableAsUnmanagedArray(listType))
-                        {
-                            if (field.GetCustomAttribute<SerializeOptimizedAttribute>() is SerializeOptimizedAttribute optimization)
-                            {
-                                var list = (IList)value;
-
-                                var buffer = SerializeUnmanagedList(list, listType);
-
-                                if (buffer != null)
-                                {
-                                    var encoded = EncodeOptimizedSerialization(buffer, optimization.flags);
-
-                                    context.setField(field, field.FieldType.ToString(), encoded, true, optimization.flags);
-                                }
-                            }
-                            else
-                            {
-                                context.setField(field, field.FieldType.ToString(), value, false, default);
-                            }
-                        }
-                        else if (listType.GetCustomAttribute<SerializableAttribute>() != null)
-                        {
-                            try
-                            {
-                                var newList = new List<object>();
-
-                                var inList = (IList)value;
-
-                                foreach (var item in inList)
-                                {
-                                    try
-                                    {
-                                        var container = SerializeContainer(item, mode);
-
-                                        if (container != null)
-                                        {
-                                            if (mode == StapleSerializationMode.Scene)
-                                            {
-                                                newList.Add(container.ToRawContainer());
-                                            }
-                                            else
-                                            {
-                                                newList.Add(container);
-                                            }
-                                        }
-                                    }
-                                    catch (Exception e)
-                                    {
-                                        Log.Debug($"[{LogTag}] Failed to deserialize a {listType.ToString()} list element: {e}");
-                                    }
-                                }
-
-                                context.setField(field, field.FieldType.ToString(), newList, false, default);
-                            }
-                            catch (Exception e)
-                            {
-                                Log.Debug($"[{LogTag}] Failed to deserialize a {listType.ToString()} list: {e}");
-                            }
-                        }
-                        else if (listType.IsEnum)
-                        {
-                            if (listType.GetCustomAttribute<FlagsAttribute>() != null)
-                            {
-                                var newList = new List<long>();
-
-                                var inList = (IList)value;
-
-                                foreach (var item in inList)
-                                {
-                                    newList.Add((long)item);
-                                }
-
-                                context.setField(field, field.FieldType.ToString(), newList, false, default);
-                            }
-                            else
-                            {
-                                var newList = new List<string>();
-
-                                var inList = (IList)value;
-
-                                foreach (var item in inList)
-                                {
-                                    newList.Add(item.ToString());
-                                }
-
-                                context.setField(field, field.FieldType.ToString(), newList, false, default);
-                            }
-                        }
-
-                        return;
-                    }
-                }
-            }
-
-            //Need to describe the item
-            if (!IsDirectParameter(value.GetType()) &&
-                field.FieldType.GetCustomAttribute<SerializableAttribute>() != null)
-            {
-                try
-                {
-                    var innerContainer = SerializeContainer(value, mode);
-
-                    if (innerContainer != null)
-                    {
-                        if (mode == StapleSerializationMode.Scene)
-                        {
-                            context.setField(field, field.FieldType.ToString(), innerContainer.ToRawContainer(), false, default);
-                        }
-                        else
-                        {
-                            context.setField(field, field.FieldType.ToString(), innerContainer, false, default);
-                        }
-                    }
-                }
-                catch (Exception e)
-                {
-                    Log.Debug($"[{LogTag}] Failed to deserialize a {field.FieldType.ToString()} container: {e}");
-                }
-
-                return;
-            }
-
-            context.setField(field, value.GetType().ToString(), value, false, default);
-        }
+        return false;
     }
 
-    /// <summary>
-    /// Serializes a property into an asset container
-    /// </summary>
-    /// <param name="property">The property to serialize</param>
-    /// <param name="instance">The instance of the object we're handling</param>
-    /// <param name="context">The serializer context to store into</param>
-    /// <param name="mode">The serialization mode we want to use</param>
-    public static void SerializeProperty(PropertyInfo property, object instance, StapleSerializerContext context, StapleSerializationMode mode)
+    private static bool HandleArraySerialization(object value, StapleSerializerFieldContext field, StapleSerializationMode mode)
     {
-        var hasSerializeField = property.GetCustomAttribute<SerializeFieldAttribute>() != null;
-
-        if (property.GetCustomAttribute<Staple.NonSerializedAttribute>() != null ||
-            property.GetCustomAttribute<System.NonSerializedAttribute>() != null ||
-            !property.CanRead ||
-            !property.CanWrite ||
-            property.GetIndexParameters().Length != 0 ||
-            property.GetMethod is not MethodInfo getMethod ||
-            (!getMethod.IsPublic && !hasSerializeField) ||
-            property.SetMethod is not MethodInfo setMethod ||
-            (!setMethod.IsPublic && !hasSerializeField))
+        if (!field.FieldType.IsArray || !IsValidType(field.FieldType.GetElementType()))
         {
-            return;
+            return false;
         }
 
-        if (property.PropertyType.GetCustomAttribute<SerializeInEditorAttribute>() != null && !Platform.IsEditor)
+        var array = (Array)value;
+
+        var elementType = field.FieldType.GetElementType();
+
+        if (elementType.GetInterface(typeof(IGuidAsset).FullName) != null ||
+            elementType == typeof(IGuidAsset))
         {
-            return;
-        }
+            var assetList = new List<string>();
 
-        if (IsValidType(property.PropertyType))
-        {
-            var value = property.GetValue(instance);
-
-            if (value == null)
+            foreach (var item in array)
             {
-                return;
-            }
-
-            foreach (var s in TypeSerializers)
-            {
-                if (s.HandlesType(property.PropertyType))
+                if (item is IGuidAsset asset)
                 {
-                    var o = mode != StapleSerializationMode.Binary ? s.SerializeJsonField(value, instance.GetType(), property.PropertyType, mode) :
-                        s.SerializeField(value, instance.GetType(), property.PropertyType, mode);
-
-                    if (o != null)
-                    {
-                        context.setProperty(property, value.GetType().ToString(), o, false, default);
-
-                        return;
-                    }
+                    //Normalize the asset path in case the guid is actually a path
+                    assetList.Add(AssetSerialization.GetAssetPathFromCache(asset.Guid.Guid));
+                }
+                else
+                {
+                    assetList.Add(null);
                 }
             }
 
-            if (property.PropertyType.IsArray && IsValidType(property.PropertyType.GetElementType()))
+            field.SetValue(field.FieldType.ToString(), assetList.ToArray(), false, default);
+        }
+        else if (elementType == typeof(string))
+        {
+            field.SetValue(field.FieldType.ToString(), array, false, default);
+        }
+        else if (IsSerializableAsUnmanagedArray(elementType))
+        {
+            if (field.GetCustomAttribute<SerializeOptimizedAttribute>() is SerializeOptimizedAttribute optimization)
             {
-                var array = (Array)value;
+                var buffer = SerializeUnmanagedArray(array);
 
-                var elementType = property.PropertyType.GetElementType();
-
-                if (elementType.GetInterface(typeof(IGuidAsset).FullName) != null ||
-                    elementType == typeof(IGuidAsset))
+                if (buffer != null)
                 {
-                    var assetList = new List<string>();
+                    var encoded = EncodeOptimizedSerialization(buffer, optimization.flags);
+
+                    field.SetValue(field.FieldType.ToString(), encoded, true, optimization.flags);
+                }
+            }
+            else if (elementType.IsPrimitive)
+            {
+                field.SetValue(field.FieldType.ToString(), value, false, default);
+            }
+            else
+            {
+                try
+                {
+                    var newList = new List<object>();
 
                     foreach (var item in array)
                     {
-                        if (item is IGuidAsset asset)
-                        {
-                            //Normalize the asset path in case the guid is actually a path
-                            assetList.Add(AssetSerialization.GetAssetPathFromCache(asset.Guid.Guid));
-                        }
-                        else
-                        {
-                            assetList.Add(null);
-                        }
-                    }
-
-                    context.setProperty(property, property.PropertyType.ToString(), assetList.ToArray(), false, default);
-                }
-                else if (elementType == typeof(string))
-                {
-                    context.setProperty(property, property.PropertyType.ToString(), array, false, default);
-                }
-                else if (IsSerializableAsUnmanagedArray(elementType))
-                {
-                    if (property.GetCustomAttribute<SerializeOptimizedAttribute>() is SerializeOptimizedAttribute optimization)
-                    {
-                        var buffer = SerializeUnmanagedArray(array);
-
-                        if (buffer != null)
-                        {
-                            var encoded = EncodeOptimizedSerialization(buffer, optimization.flags);
-
-                            context.setProperty(property, property.PropertyType.ToString(), encoded, true, optimization.flags);
-                        }
-                    }
-                    else if (elementType.IsPrimitive)
-                    {
-                        context.setProperty(property, property.PropertyType.ToString(), value, false, default);
-                    }
-                    else
-                    {
                         try
                         {
-                            var newList = new List<object>();
+                            var container = SerializeContainer(item, mode);
 
-                            foreach (var item in array)
-                            {
-                                try
-                                {
-                                    var container = SerializeContainer(item, mode);
-
-                                    newList.Add(container);
-                                }
-                                catch (Exception e)
-                                {
-                                    Log.Debug($"[{LogTag}] Failed to serialize a {elementType.ToString()} element: {e}");
-                                }
-                            }
-
-                            context.setProperty(property, property.PropertyType.ToString(), newList, false, default);
+                            newList.Add(container);
                         }
                         catch (Exception e)
                         {
-                            Log.Debug($"[{LogTag}] Failed to serialize a {elementType} array: {e}");
+                            Log.Debug($"[{LogTag}] Failed to serialize a {elementType.ToString()} element: {e}");
                         }
                     }
+
+                    field.SetValue(field.FieldType.ToString(), newList, false, default);
                 }
-                else if (elementType.GetCustomAttribute<SerializableAttribute>() != null)
+                catch (Exception e)
+                {
+                    Log.Debug($"[{LogTag}] Failed to serialize a {elementType} array: {e}");
+                }
+            }
+        }
+        else if (elementType.GetCustomAttribute<SerializableAttribute>() != null)
+        {
+            try
+            {
+                var newList = new List<object>();
+
+                foreach (var item in array)
                 {
                     try
                     {
-                        var newList = new List<object>();
+                        var container = SerializeContainer(item, mode);
 
-                        foreach (var item in array)
-                        {
-                            try
-                            {
-                                var container = SerializeContainer(item, mode);
-
-                                newList.Add(container);
-                            }
-                            catch (Exception e)
-                            {
-                                Log.Debug($"[{LogTag}] Failed to deserialize a {elementType.ToString()} element: {e}");
-                            }
-                        }
-
-                        context.setProperty(property, property.PropertyType.ToString(), newList, false, default);
+                        newList.Add(container);
                     }
                     catch (Exception e)
                     {
-                        Log.Debug($"[{LogTag}] Failed to deserialize a {elementType.ToString()} list: {e}");
+                        Log.Debug($"[{LogTag}] Failed to serialize a {elementType.ToString()} element: {e}");
                     }
                 }
-                else if (elementType.IsEnum)
+
+                field.SetValue(field.FieldType.ToString(), newList, false, default);
+            }
+            catch (Exception e)
+            {
+                Log.Debug($"[{LogTag}] Failed to serialize a {elementType} list: {e}");
+            }
+        }
+        else if (elementType.IsEnum)
+        {
+            if (elementType.GetCustomAttribute<FlagsAttribute>() != null)
+            {
+                var newList = new List<long>();
+
+                foreach (var item in array)
                 {
-                    if (elementType.GetCustomAttribute<FlagsAttribute>() != null)
+                    newList.Add((long)item);
+                }
+
+                field.SetValue(field.FieldType.ToString(), newList, false, default);
+            }
+            else
+            {
+                var newList = new List<string>();
+
+                foreach (var item in array)
+                {
+                    newList.Add(item.ToString());
+                }
+
+                field.SetValue(field.FieldType.ToString(), newList, false, default);
+            }
+        }
+        else
+        {
+            foreach (var s in TypeSerializers)
+            {
+                if (s.HandlesType(elementType))
+                {
+                    var newList = new List<object>();
+
+                    foreach (var item in array)
                     {
-                        var newList = new List<long>();
+                        var o = mode != StapleSerializationMode.Binary ? s.SerializeJsonField(item, field.instance.GetType(), elementType, mode) :
+                            s.SerializeField(item, field.instance.GetType(), elementType, mode);
 
-                        foreach (var item in array)
+                        if (o != null)
                         {
-                            newList.Add((long)item);
+                            newList.Add(o);
                         }
+                    }
 
-                        context.setProperty(property, property.PropertyType.ToString(), newList, false, default);
+                    field.SetValue(field.FieldType.ToString(), newList, false, default);
+
+                    break;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    private static bool HandleGenericSerialization(object value, StapleSerializerFieldContext field, StapleSerializationMode mode)
+    {
+        if (!field.FieldType.IsGenericType)
+        {
+            return false;
+        }
+
+        if (field.FieldType.GetGenericTypeDefinition() == typeof(List<>))
+        {
+            var listType = field.FieldType.GetGenericArguments()[0];
+
+            if(listType is null)
+            {
+                return false;
+            }
+
+            if (listType.GetInterface(typeof(IGuidAsset).FullName) != null ||
+                listType == typeof(IGuidAsset))
+            {
+                var newList = new List<string>();
+
+                var inList = (IList)value;
+
+                foreach (var item in inList)
+                {
+                    if (item is IGuidAsset g)
+                    {
+                        //Normalize the asset path in case the guid is actually a path
+                        newList.Add(AssetSerialization.GetAssetPathFromCache(g.Guid.Guid));
                     }
                     else
                     {
-                        var newList = new List<string>();
+                        newList.Add(null);
+                    }
+                }
 
-                        foreach (var item in array)
-                        {
-                            newList.Add(item.ToString());
-                        }
+                field.SetValue(field.FieldType.ToString(), newList, false, default);
+            }
+            else if (listType == typeof(string))
+            {
+                field.SetValue(field.FieldType.ToString(), value, false, default);
+            }
+            else if (IsSerializableAsUnmanagedArray(listType))
+            {
+                if (field.GetCustomAttribute<SerializeOptimizedAttribute>() is SerializeOptimizedAttribute optimization)
+                {
+                    var list = (IList)value;
 
-                        context.setProperty(property, property.PropertyType.ToString(), newList, false, default);
+                    var buffer = SerializeUnmanagedList(list, listType);
+
+                    if (buffer != null)
+                    {
+                        var encoded = EncodeOptimizedSerialization(buffer, optimization.flags);
+
+                        field.SetValue(field.FieldType.ToString(), encoded, true, optimization.flags);
                     }
                 }
                 else
                 {
-                    foreach (var s in TypeSerializers)
-                    {
-                        if (s.HandlesType(elementType))
-                        {
-                            var newList = new List<object>();
-
-                            foreach (var item in array)
-                            {
-                                var o = mode != StapleSerializationMode.Binary ? s.SerializeJsonField(item, instance.GetType(), elementType, mode) :
-                                    s.SerializeField(item, instance.GetType(), elementType, mode);
-
-                                if (o != null)
-                                {
-                                    newList.Add(o);
-                                }
-                            }
-
-                            context.setProperty(property, property.PropertyType.ToString(), newList, false, default);
-
-                            return;
-                        }
-                    }
-                }
-
-                return;
-            }
-
-            if (property.PropertyType.IsGenericType)
-            {
-                if (property.PropertyType.GetGenericTypeDefinition() == typeof(List<>))
-                {
-                    var listType = property.PropertyType.GetGenericArguments()[0];
-
-                    if (listType != null)
-                    {
-                        if (listType.GetInterface(typeof(IGuidAsset).FullName) != null ||
-                            listType == typeof(IGuidAsset))
-                        {
-                            var newList = new List<string>();
-
-                            var inList = (IList)value;
-
-                            foreach (var item in inList)
-                            {
-                                if (item is IGuidAsset g)
-                                {
-                                    //Normalize the asset path in case the guid is actually a path
-                                    newList.Add(AssetSerialization.GetAssetPathFromCache(g.Guid.Guid));
-                                }
-                                else
-                                {
-                                    newList.Add(null);
-                                }
-                            }
-
-                            context.setProperty(property, property.PropertyType.ToString(), newList, false, default);
-                        }
-                        else if (listType == typeof(string))
-                        {
-                            context.setProperty(property, property.PropertyType.ToString(), value, false, default);
-                        }
-                        else if (IsSerializableAsUnmanagedArray(listType))
-                        {
-                            if (property.GetCustomAttribute<SerializeOptimizedAttribute>() is SerializeOptimizedAttribute optimization)
-                            {
-                                var list = (IList)value;
-
-                                var buffer = SerializeUnmanagedList(list, listType);
-
-                                if (buffer != null)
-                                {
-                                    var encoded = EncodeOptimizedSerialization(buffer, optimization.flags);
-
-                                    context.setProperty(property, property.PropertyType.ToString(), encoded, true, optimization.flags);
-                                }
-                            }
-                            else
-                            {
-                                context.setProperty(property, property.PropertyType.ToString(), value, false, default);
-                            }
-                        }
-                        else if (listType.GetCustomAttribute<SerializableAttribute>() != null)
-                        {
-                            try
-                            {
-                                var newList = new List<object>();
-
-                                var inList = (IList)value;
-
-                                foreach (var item in inList)
-                                {
-                                    try
-                                    {
-                                        var container = SerializeContainer(item, mode);
-
-                                        if (container != null)
-                                        {
-                                            if (mode == StapleSerializationMode.Scene)
-                                            {
-                                                newList.Add(container.ToRawContainer());
-                                            }
-                                            else
-                                            {
-                                                newList.Add(container);
-                                            }
-                                        }
-                                    }
-                                    catch (Exception e)
-                                    {
-                                        Log.Debug($"[{LogTag}] Failed to deserialize a {listType.ToString()} list element: {e}");
-                                    }
-                                }
-
-                                context.setProperty(property, property.PropertyType.ToString(), newList, false, default);
-                            }
-                            catch (Exception e)
-                            {
-                                Log.Debug($"[{LogTag}] Failed to deserialize a {listType.ToString()} list: {e}");
-                            }
-                        }
-                        else if (listType.IsEnum)
-                        {
-                            if (listType.GetCustomAttribute<FlagsAttribute>() != null)
-                            {
-                                var newList = new List<long>();
-
-                                var inList = (IList)value;
-
-                                foreach (var item in inList)
-                                {
-                                    newList.Add((long)item);
-                                }
-
-                                context.setProperty(property, property.PropertyType.ToString(), newList, false, default);
-                            }
-                            else
-                            {
-                                var newList = new List<string>();
-
-                                var inList = (IList)value;
-
-                                foreach (var item in inList)
-                                {
-                                    newList.Add(item.ToString());
-                                }
-
-                                context.setProperty(property, property.PropertyType.ToString(), newList, false, default);
-                            }
-                        }
-
-                        return;
-                    }
+                    field.SetValue(field.FieldType.ToString(), value, false, default);
                 }
             }
-
-            //Need to describe the item
-            if (!IsDirectParameter(value.GetType()) &&
-                property.PropertyType.GetCustomAttribute<SerializableAttribute>() != null)
+            else if (listType.GetCustomAttribute<SerializableAttribute>() != null)
             {
                 try
                 {
-                    var innerContainer = SerializeContainer(value, mode);
+                    var newList = new List<object>();
 
-                    if (innerContainer != null)
+                    var inList = (IList)value;
+
+                    foreach (var item in inList)
                     {
-                        if (mode == StapleSerializationMode.Scene)
+                        try
                         {
-                            context.setProperty(property, property.PropertyType.ToString(), innerContainer.ToRawContainer(), false, default);
+                            var container = SerializeContainer(item, mode);
+
+                            if (container != null)
+                            {
+                                if (mode == StapleSerializationMode.Scene)
+                                {
+                                    newList.Add(container.ToRawContainer());
+                                }
+                                else
+                                {
+                                    newList.Add(container);
+                                }
+                            }
                         }
-                        else
+                        catch (Exception e)
                         {
-                            context.setProperty(property, property.PropertyType.ToString(), innerContainer, false, default);
+                            Log.Debug($"[{LogTag}] Failed to deserialize a {listType.ToString()} list element: {e}");
+                        }
+                    }
+
+                    field.SetValue(field.FieldType.ToString(), newList, false, default);
+                }
+                catch (Exception e)
+                {
+                    Log.Debug($"[{LogTag}] Failed to deserialize a {listType.ToString()} list: {e}");
+                }
+            }
+            else if (listType.IsEnum)
+            {
+                if (listType.GetCustomAttribute<FlagsAttribute>() != null)
+                {
+                    var newList = new List<long>();
+
+                    var inList = (IList)value;
+
+                    foreach (var item in inList)
+                    {
+                        newList.Add((long)item);
+                    }
+
+                    field.SetValue(field.FieldType.ToString(), newList, false, default);
+                }
+                else
+                {
+                    var newList = new List<string>();
+
+                    var inList = (IList)value;
+
+                    foreach (var item in inList)
+                    {
+                        newList.Add(item.ToString());
+                    }
+
+                    field.SetValue(field.FieldType.ToString(), newList, false, default);
+                }
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool HandleSerializableSerialization(object value, StapleSerializerFieldContext field, StapleSerializationMode mode)
+    {
+        if(IsDirectParameter(value.GetType()) ||
+            field.FieldType.GetCustomAttribute<SerializableAttribute>() == null)
+        {
+            return false;
+        }
+
+        //Need to describe the item
+        try
+        {
+            var innerContainer = SerializeContainer(value, mode);
+
+            if (innerContainer == null)
+            {
+                return false;
+            }
+
+            if (mode == StapleSerializationMode.Scene)
+            {
+                field.SetValue(field.FieldType.ToString(), innerContainer.ToRawContainer(), false, default);
+            }
+            else
+            {
+                field.SetValue(field.FieldType.ToString(), innerContainer, false, default);
+            }
+
+            return true;
+        }
+        catch (Exception e)
+        {
+            Log.Debug($"[{LogTag}] Failed to deserialize a {field.FieldType.ToString()} container: {e}");
+        }
+
+        return false;
+    }
+
+    private static void SerializeGeneric(StapleSerializerFieldContext field, StapleSerializationMode mode)
+    {
+        if(!field.IsValid)
+        {
+            return;
+        }
+
+        var value = field.GetValue();
+
+        if(value is null)
+        {
+            return;
+        }
+
+        if(HandleTypeSerializersSerialization(value, field, mode))
+        {
+            return;
+        }
+
+        if(HandleArraySerialization(value, field, mode))
+        {
+            return;
+        }
+
+        if(HandleGenericSerialization(value, field, mode))
+        {
+            return;
+        }
+
+        if(HandleSerializableSerialization(value, field, mode))
+        {
+            return;
+        }
+
+        field.SetValue(value.GetType().ToString(), value, false, default);
+    }
+
+    private static bool TryDeserializeGuidAsset(Type valueType, Type fieldType, StapleSerializerField fieldInfo, out object asset)
+    {
+        if (valueType.GetInterface(typeof(IGuidAsset).FullName) == null &&
+            valueType != typeof(IGuidAsset))
+        {
+            asset = default;
+
+            return false;
+        }
+
+        string v = null;
+
+        if (fieldInfo.value is string str)
+        {
+            v = str;
+        }
+        else if (fieldInfo.value is JsonElement element && element.ValueKind == JsonValueKind.String)
+        {
+            v = element.GetString();
+        }
+
+        if (v is string guid)
+        {
+            asset = AssetSerialization.GetGuidAsset(valueType, guid);
+
+            if (asset is null || (asset.GetType() != fieldType && asset.GetType().GetInterface(fieldType.FullName) == null))
+            {
+                return false;
+            }
+
+            return true;
+        }
+
+        asset = default;
+
+        return false;
+    }
+
+    private static bool TryDeserializeJsonObject(Type type, Type fieldType, StapleSerializerField fieldInfo, StapleSerializationMode mode,
+        out object result)
+    {
+        if (fieldInfo.value is not JsonElement jsonElement ||
+            GetJsonValue(type, fieldType, jsonElement, mode) is not object jsonObject ||
+            (fieldType != jsonObject.GetType() ||
+            !jsonObject.GetType().IsAssignableTo(fieldType)))
+        {
+            result = default;
+
+            return false;
+        }
+
+        result = jsonObject;
+
+        return true;
+    }
+
+    private static bool TryDeserializePrimitive(Type type, Type fieldType, StapleSerializerField fieldInfo, StapleSerializationMode mode,
+        out object result)
+    {
+        if (!fieldType.IsPrimitive)
+        {
+            result = default;
+
+            return false;
+        }
+
+        if (fieldInfo.value is JsonElement element)
+        {
+            var o = GetJsonValue(type, fieldType, element, mode);
+
+            result = o;
+
+            return result is not null;
+        }
+
+        result = Convert.ChangeType(fieldInfo.value, fieldType);
+
+        return result is not null;
+    }
+
+    private static bool TryDeserializeTypeSerializers(Type type, Type fieldType, StapleSerializerField fieldInfo, StapleSerializationMode mode,
+        out object result)
+    {
+        foreach (var s in TypeSerializers)
+        {
+            if (!s.HandlesType(fieldType))
+            {
+                continue;
+            }
+
+            result = fieldInfo.value is JsonElement element ? s.DeserializeJsonField(type, fieldType, fieldInfo, element, mode) :
+                s.DeserializeField(type, fieldType, fieldInfo, mode);
+
+            return result is not null;
+        }
+
+        result = default;
+
+        return false;
+    }
+
+    private static bool TryDeserializeSerializable(Type fieldType, StapleSerializerField fieldInfo, StapleSerializationMode mode, out object result)
+    {
+        if (IsDirectParameter(fieldType.GetType()) ||
+            fieldType.GetCustomAttribute<SerializableAttribute>() == null)
+        {
+            result = default;
+
+            return false;
+        }
+
+        {
+            if (fieldInfo.value is Dictionary<object, object> pairs &&
+                pairs.TryGetValue(nameof(SerializableStapleAssetContainer.typeName), out var t) &&
+                t is string typeName &&
+                pairs.TryGetValue(nameof(SerializableStapleAssetContainer.fields), out var p) &&
+                p is Dictionary<object, object> fields)
+            {
+                try
+                {
+                    var decodedContainer = DecodeContainer(typeName, fields);
+
+                    var value = DeserializeContainer(decodedContainer, mode);
+
+                    result = value;
+
+                    return result is not null;
+                }
+                catch (Exception e)
+                {
+                    Log.Debug($"[{LogTag}] Failed to deserialize a container of type {typeName}: {e}");
+
+                    result = default;
+
+                    return false;
+                }
+            }
+        }
+
+        {
+            if (fieldInfo.value is JsonElement element &&
+                element.ValueKind == JsonValueKind.Object &&
+                element.TryGetProperty(nameof(SerializableStapleAssetContainer.typeName), out var typeNameProperty) &&
+                typeNameProperty.ValueKind == JsonValueKind.String &&
+                typeNameProperty.GetString() is string typeName &&
+                element.TryGetProperty(nameof(SerializableStapleAssetContainer.fields), out var fieldsProperty) &&
+                fieldsProperty.ValueKind == JsonValueKind.Object)
+            {
+                //TODO
+
+                result = default;
+
+                return false;
+            }
+        }
+
+        result = default;
+
+        return false;
+    }
+
+    private static bool TryDeserializeOptimizedByteArray(Type fieldType, Type elementType, object sourceValue, StapleSerializerFieldContext field,
+        out object result)
+    {
+        if(field.GetCustomAttribute<SerializeOptimizedAttribute>() is not SerializeOptimizedAttribute opts)
+        {
+            result = default;
+
+            return false;
+        }
+
+        byte[] bytes = null;
+        
+        if (sourceValue is byte[] encoded)
+        {
+            try
+            {
+                bytes = DecodeOptimizedSerialization(encoded, opts.flags);
+            }
+            catch (Exception e)
+            {
+                Log.Debug($"[{LogTag}] Failed to deserialize {field.Name}: {e}");
+            }
+        }
+        else if (sourceValue is string hexString)
+        {
+            try
+            {
+                bytes = DecodeOptimizedSerialization(hexString, opts.flags);
+            }
+            catch (Exception e)
+            {
+                Log.Debug($"[{LogTag}] Failed to deserialize {field.Name}: {e}");
+            }
+        }
+
+        if(bytes is null)
+        {
+            result = default;
+
+            return false;
+        }
+
+        Array newValue;
+
+        if (IsSerializableAsUnmanagedArray(elementType) && elementType != typeof(bool))
+        {
+            var size = TypeCache.SizeOf(elementType.ToString());
+
+            newValue = TypeCache.CreateArray(elementType.ToString(), bytes.Length / size);
+        }
+        else
+        {
+            newValue = TypeCache.CreateArray(elementType.ToString(), bytes.Length);
+        }
+
+        if (newValue is null)
+        {
+            result = default;
+
+            return false;
+        }
+
+        DeserializeUnmanagedArray(bytes, newValue);
+
+        result = newValue;
+
+        return true;
+    }
+
+    private static bool TryDeserializeRawArray(Type fieldType, Type elementType, object sourceValue, StapleSerializerFieldContext field, 
+        StapleSerializationMode mode, out object result)
+    {
+        if(sourceValue is not Array array)
+        {
+            result = default;
+
+            return false;
+        }
+
+        try
+        {
+            Array newValue;
+
+            if (sourceValue is not string[] &&
+                fieldType.GetElementType().IsPrimitive &&
+                fieldType.GetElementType() != typeof(bool))
+            {
+                var size = TypeCache.SizeOf(elementType.ToString());
+
+                newValue = TypeCache.CreateArray(elementType.ToString(), array.Length / size);
+            }
+            else
+            {
+                newValue = TypeCache.CreateArray(elementType.ToString(), array.Length);
+            }
+
+            if (newValue is null)
+            {
+                result = default;
+
+                return false;
+            }
+
+            void DecodeArrayData(object[] arrayData)
+            {
+                for (var i = 0; i < arrayData.Length; i++)
+                {
+                    if (arrayData[i] is Dictionary<object, object> content)
+                    {
+                        if (content.TryGetValue(nameof(SerializableStapleAssetContainer.typeName), out var atn) &&
+                            atn is string arrayTypeName &&
+                            content.TryGetValue(nameof(SerializableStapleAssetContainer.fields), out var ap) &&
+                            ap is Dictionary<object, object> arrayParameters)
+                        {
+                            try
+                            {
+                                var c = DecodeContainer(arrayTypeName, arrayParameters);
+
+                                var itemValue = DeserializeContainer(c, mode);
+
+                                if (itemValue != null)
+                                {
+                                    newValue.SetValue(itemValue, i);
+                                }
+                            }
+                            catch (Exception e)
+                            {
+                                Log.Debug($"[{LogTag}] Failed to deserialize an item of type {arrayTypeName}: {e}");
+                            }
+                        }
+                    }
+                    else if (arrayData[i] is StapleSerializerContainer container)
+                    {
+                        try
+                        {
+                            var itemValue = DeserializeContainer(container, mode);
+
+                            if (itemValue != null)
+                            {
+                                newValue.SetValue(itemValue, i);
+                            }
+                        }
+                        catch (Exception e)
+                        {
+                            Log.Debug($"[{LogTag}] Failed to deserialize an item of type {container.typeName}: {e}");
+                        }
+                    }
+                }
+            }
+
+            if (elementType.GetInterface(typeof(IGuidAsset).FullName) != null ||
+                elementType == typeof(IGuidAsset))
+            {
+                for (var i = 0; i < array.Length; i++)
+                {
+                    if (array.GetValue(i) is string guid)
+                    {
+                        var asset = AssetSerialization.GetGuidAsset(elementType, guid);
+
+                        newValue.SetValue(asset, i);
+                    }
+                }
+            }
+            else if (elementType == typeof(string))
+            {
+                for (var i = 0; i < array.Length; i++)
+                {
+                    newValue.SetValue(array.GetValue(i), i);
+                }
+            }
+            else if (IsSerializableAsUnmanagedArray(elementType))
+            {
+                if (array is byte[] buffer)
+                {
+                    DeserializeUnmanagedArray(buffer, newValue);
+                }
+                else if (array is object[] arrayData)
+                {
+                    DecodeArrayData(arrayData);
+                }
+            }
+            else if (elementType.GetCustomAttribute<SerializableAttribute>() != null &&
+                array is object[] arrayData)
+            {
+                newValue = TypeCache.CreateArray(elementType.ToString(), arrayData.Length);
+
+                if (newValue is not null)
+                {
+                    DecodeArrayData(arrayData);
+                }
+            }
+
+            result = newValue;
+
+            return true;
+        }
+        catch (Exception e)
+        {
+            Log.Debug($"[{LogTag}] Failed to deserialize {field.Name}: {e}");
+        }
+
+        result = default;
+
+        return false;
+    }
+
+    private static bool TryDeserializeSerializableArray(Type fieldType, Type elementType, object sourceValue,
+        StapleSerializerFieldContext field, StapleSerializerField fieldInfo, StapleSerializationMode mode, out object result)
+    {
+        if (fieldType.GetElementType().GetCustomAttribute<SerializableAttribute>() == null ||
+            fieldInfo.value is not List<SerializableStapleAssetContainer> containers)
+        {
+            result = default;
+
+            return false;
+        }
+
+        try
+        {
+            var newValue = TypeCache.CreateArray(fieldType.GetElementType().ToString(), containers.Count);
+
+            if (newValue is null)
+            {
+                result = default;
+
+                return false;
+            }
+
+            for (var i = 0; i < containers.Count; i++)
+            {
+                try
+                {
+                    var itemValue = DeserializeContainer(containers[i].ToSerializerContainer(), mode);
+
+                    if (itemValue != null)
+                    {
+                        newValue.SetValue(itemValue, i);
+                    }
+                }
+                catch (Exception e)
+                {
+                    Log.Debug($"[{LogTag}] Failed to decode an item for {fieldType.GetElementType().ToString()}: {e}");
+                }
+            }
+
+            result = newValue;
+
+            return true;
+        }
+        catch (Exception e)
+        {
+            Log.Debug($"[{LogTag}] Failed to deserialize {field.Name}: {e}");
+        }
+
+        result = default;
+
+        return false;
+    }
+
+    private static bool TryDeserializeArray(Type type, Type fieldType, StapleSerializerFieldContext field,
+        StapleSerializerField fieldInfo, StapleSerializationMode mode, out object result)
+    {
+        if (!fieldType.IsArray || !IsValidType(fieldType.GetElementType()))
+        {
+            result = default;
+
+            return false;
+        }
+
+        var elementType = fieldType.GetElementType();
+
+        var sourceValue = GetArrayValue(fieldInfo, type, (t) => field.GetCustomAttribute(t) != null, mode);
+
+        if(sourceValue is null)
+        {
+            result = default;
+
+            return false;
+        }
+
+        if(TryDeserializeOptimizedByteArray(fieldType, elementType, sourceValue, field, out var optimized))
+        {
+            result = optimized;
+
+            return true;
+        }
+
+        if(TryDeserializeRawArray(fieldType, elementType, sourceValue, field, mode, out var rawArray))
+        {
+            result = rawArray;
+
+            return true;
+        }
+
+        if(TryDeserializeSerializableArray(fieldType, elementType, sourceValue, field, fieldInfo, mode, out var serializable))
+        {
+            result = serializable;
+
+            return true;
+        }
+
+        result = default;
+
+        return false;
+    }
+
+    private static bool DeserializeObjectList(object sourceValue, IList list, Type elementType, StapleSerializationMode mode)
+    {
+        if(sourceValue is not object[] array)
+        {
+            return false;
+        }
+
+        var isGuidAsset = elementType.GetInterface(typeof(IGuidAsset).FullName) != null;
+        var isSerializable = elementType.GetCustomAttribute<SerializableAttribute>() != null;
+
+        foreach (var item in array)
+        {
+            if (item == null)
+            {
+                list.Add(null);
+            }
+            else if (item.GetType().IsAssignableTo(elementType) ||
+                IsSerializableAsUnmanagedArray(elementType))
+            {
+                list.Add(item);
+            }
+            else if (isGuidAsset)
+            {
+                if (item is string guid)
+                {
+                    var v = AssetSerialization.GetGuidAsset(elementType, guid);
+
+                    if (v != null)
+                    {
+                        list.Add(v);
+                    }
+                }
+                else
+                {
+                    list.Add(null);
+                }
+            }
+            else if (isSerializable)
+            {
+                try
+                {
+                    string innerTypeName = null;
+                    Dictionary<object, object> parameters = null;
+
+                    if (mode == StapleSerializationMode.Scene)
+                    {
+                        if (item is Dictionary<object, object> contents)
+                        {
+                            innerTypeName = elementType.ToString();
+
+                            parameters = [];
+
+                            foreach (var pair in contents)
+                            {
+                                if (pair.Key is string key)
+                                {
+                                    var elementField = elementType.GetField(key, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+
+                                    if (elementField == null)
+                                    {
+                                        continue;
+                                    }
+
+                                    parameters.Add(key,
+                                        new Dictionary<object, object>()
+                                        {
+                                            { nameof(StapleSerializerContainer.typeName), elementField.FieldType.ToString() },
+                                            { nameof(StapleSerializerField.value), pair.Value },
+                                        });
+                                }
+                            }
+                        }
+                    }
+                    else if (item is Dictionary<object, object> itemData &&
+                        itemData.Count == 2 &&
+                        itemData.ContainsKey(nameof(StapleSerializerContainer.typeName)) &&
+                        itemData.ContainsKey(nameof(StapleSerializerContainer.fields)) &&
+                        itemData[nameof(StapleSerializerContainer.typeName)] is string typeName &&
+                        itemData[nameof(StapleSerializerContainer.fields)] is Dictionary<object, object> fields)
+                    {
+                        innerTypeName = typeName;
+                        parameters = fields;
+                    }
+                    else if(item is StapleSerializerContainer container)
+                    {
+                        var itemInstance = DeserializeContainer(container, mode);
+
+                        if (itemInstance != null)
+                        {
+                            list.Add(itemInstance);
+                        }
+
+                        continue;
+                    }
+
+                    if (innerTypeName != null && parameters != null)
+                    {
+                        var itemContainer = new SerializableStapleAssetContainer()
+                        {
+                            typeName = innerTypeName,
+                        };
+
+                        var containerParameters = new Dictionary<string, SerializableStapleAssetParameter>();
+
+                        foreach (var containerPair in parameters)
+                        {
+                            string containerKey = null;
+                            string parameterTypeName = null;
+                            object parameterValue = null;
+                            var encoded = false;
+                            var compress = false;
+                            var useBase64 = false;
+
+                            if (containerPair.Key is string key &&
+                                containerPair.Value is Dictionary<object, object> containerData &&
+                                containerData.TryGetValue(nameof(StapleSerializerContainer.typeName), out var t) &&
+                                t is string typeName &&
+                                containerData.TryGetValue(nameof(StapleSerializerField.value), out var value))
+                            {
+                                containerKey = key;
+                                parameterTypeName = typeName;
+
+                                if (value is byte[] &&
+                                    containerData.TryGetValue(nameof(StapleSerializerField.encoded), out var encodedObject) &&
+                                    containerData.TryGetValue(nameof(StapleSerializerField.compress), out var compressObject) &&
+                                    containerData.TryGetValue(nameof(StapleSerializerField.useBase64), out var useBase64Object) &&
+                                    encodedObject is bool encodedValue &&
+                                    compressObject is bool compressValue &&
+                                    useBase64Object is bool useBase64Value)
+                                {
+                                    parameterValue = value;
+                                    encoded = encodedValue;
+                                    compress = compressValue;
+                                    useBase64 = useBase64Value;
+                                }
+                                else
+                                {
+                                    parameterValue = value;
+                                }
+                            }
+
+                            if (containerKey != null &&
+                                parameterTypeName != null &&
+                                parameterValue != null)
+                            {
+                                var tempParameter = new SerializableStapleAssetParameter()
+                                {
+                                    typeName = parameterTypeName,
+                                    value = parameterValue,
+                                    encoded = encoded,
+                                    compress = compress,
+                                    useBase64 = useBase64,
+                                };
+
+                                containerParameters.Add(containerKey, tempParameter);
+                            }
+                        }
+
+                        itemContainer.fields = containerParameters;
+
+                        var itemInstance = DeserializeContainer(itemContainer.ToSerializerContainer(), mode);
+
+                        if (itemInstance != null)
+                        {
+                            list.Add(itemInstance);
                         }
                     }
                 }
                 catch (Exception e)
                 {
-                    Log.Debug($"[{LogTag}] Failed to deserialize a {property.PropertyType.ToString()} container: {e}");
-                }
+                    Log.Debug($"[{LogTag}] Failed to deserialize a {elementType}: {e}");
 
-                return;
+                    return false;
+                }
+            }
+            else
+            {
+                try
+                {
+                    var value = Convert.ChangeType(item, elementType.GenericTypeArguments[0]);
+
+                    list.Add(value);
+                }
+                catch (Exception e)
+                {
+                    Log.Debug($"[{LogTag}] Failed to deserialize a {elementType.GenericTypeArguments[0]}: {e}");
+
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    private static bool TryDeserializeGeneric(Type type, Type fieldType, StapleSerializerFieldContext field,
+        StapleSerializerField fieldInfo, StapleSerializationMode mode, out object result)
+    {
+        if (!fieldType.IsGenericType)
+        {
+            result = default;
+
+            return false;
+        }
+
+        if (fieldType.GetGenericTypeDefinition() == typeof(List<>))
+        {
+            var elementType = fieldType.GenericTypeArguments[0];
+
+            if (!IsValidType(elementType))
+            {
+                result = default;
+
+                return false;
             }
 
-            context.setProperty(property, value.GetType().ToString(), value, false, default);
+            IList list = (IList)ObjectCreation.CreateObject(fieldType);
+
+            if (list == null)
+            {
+                result = default;
+
+                return false;
+            }
+
+            var sourceValue = GetArrayValue(fieldInfo, type, (t) => field.GetCustomAttribute(t) != null, mode);
+
+            if(DeserializeObjectList(sourceValue, list, elementType, mode))
+            {
+                result = list;
+
+                return true;
+            }
+
+            if(TryDeserializeOptimizedByteArray(fieldType, elementType, sourceValue, field, out var byteArray) &&
+                byteArray is Array localArray)
+            {
+                foreach(var element in localArray)
+                {
+                    list.Add(element);
+                }
+
+                result = list;
+
+                return true;
+            }
+
+            result = default;
+
+            return false;
+        }
+
+        result = default;
+
+        return false;
+    }
+
+    private static object DeserializeGeneric(StapleSerializerFieldContext field, StapleSerializerField fieldInfo, StapleSerializationMode mode)
+    {
+        var type = field.instance.GetType();
+
+        try
+        {
+            var valueType = TypeCache.GetType(fieldInfo.typeName);
+            var fieldType = field.FieldType;
+
+            if (valueType == null ||
+                field == null ||
+                fieldInfo.value == null ||
+                ((field.GetCustomAttribute<SerializeInEditorAttribute>() != null ||
+                fieldType.GetCustomAttribute<SerializeInEditorAttribute>() != null) && !Platform.IsEditor) ||
+                (fieldType.ToString() != fieldInfo.typeName && valueType.GetInterface(fieldType.FullName) == null))
+            {
+                return null;
+            }
+
+            if (fieldInfo.value.GetType().IsAssignableTo(fieldType))
+            {
+                return fieldInfo.value;
+            }
+            
+            if (TryDeserializeGuidAsset(valueType, fieldType, fieldInfo, out var asset))
+            {
+                return asset;
+            }
+
+            if(TryDeserializeJsonObject(type, fieldType, fieldInfo, mode, out var jsonObject))
+            {
+                return jsonObject;
+            }
+
+            if(TryDeserializePrimitive(type, fieldType, fieldInfo, mode, out var primitive))
+            {
+                return primitive;
+            }
+
+            if(TryDeserializeTypeSerializers(type, fieldType, fieldInfo, mode, out var typeSerialized))
+            {
+                return typeSerialized;
+            }
+
+            if(TryDeserializeSerializable(fieldType, fieldInfo, mode, out var serializable))
+            {
+                return serializable;
+            }
+
+            if(TryDeserializeArray(type, fieldType, field, fieldInfo, mode, out var array))
+            {
+                return array;
+            }
+
+            if(TryDeserializeGeneric(type, fieldType, field, fieldInfo, mode, out var generic))
+            {
+                return generic;
+            }
+
+            if (fieldType == typeof(SerializableStapleAssetContainer) &&
+                field.GetValue(fieldInfo.value) is SerializableStapleAssetContainer innerContainer)
+            {
+                var value = DeserializeContainer(innerContainer.ToSerializerContainer(), mode);
+
+                return value;
+            }
+
+            var v = fieldInfo.value is JsonElement element ? GetJsonValue(type, fieldType, element, mode) : fieldInfo.value;
+
+            if (fieldType.IsEnum && v is string str)
+            {
+                if (Enum.TryParse(fieldType, str, true, out var enumValue))
+                {
+                    return enumValue;
+                }
+
+                return null;
+            }
+
+            return v;
+        }
+        catch (Exception e)
+        {
+            Log.Debug($"[{LogTag}] Failed to deserialize field {field.Name} for {type}: {e}");
+
+            return null;
         }
     }
 
@@ -1011,7 +1481,7 @@ internal static class StapleSerializer
                 continue;
             }
 
-            SerializeField(field, instance, context, mode);
+            SerializeGeneric(new(instance, field, context), mode);
         }
 
         var properties = instance.GetType().GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
@@ -1024,7 +1494,7 @@ internal static class StapleSerializer
                 continue;
             }
 
-            SerializeProperty(property, instance, context, mode);
+            SerializeGeneric(new(instance, property, context), mode);
         }
 
         return outValue;
@@ -1150,1365 +1620,6 @@ internal static class StapleSerializer
         return null;
     }
 
-    private static object DeserializeField(Type type, FieldInfo field, Type fieldType, StapleSerializerField fieldInfo, StapleSerializationMode mode)
-    {
-        try
-        {
-            var valueType = TypeCache.GetType(fieldInfo.typeName);
-
-            if (valueType == null ||
-                field == null ||
-                fieldInfo.value == null ||
-                ((field.GetCustomAttribute<SerializeInEditorAttribute>() != null ||
-                fieldType.GetCustomAttribute<SerializeInEditorAttribute>() != null) && !Platform.IsEditor) ||
-                (fieldType.ToString() != fieldInfo.typeName && valueType.GetInterface(fieldType.FullName) == null))
-            {
-                return null;
-            }
-
-            if (valueType.GetInterface(typeof(IGuidAsset).FullName) != null ||
-                valueType == typeof(IGuidAsset))
-            {
-                string v = null;
-
-                if (fieldInfo.value is string str)
-                {
-                    v = str;
-                }
-                else if (fieldInfo.value is JsonElement element && element.ValueKind == JsonValueKind.String)
-                {
-                    v = element.GetString();
-                }
-
-                if (v is string guid)
-                {
-                    var result = AssetSerialization.GetGuidAsset(valueType, guid);
-
-                    if (result == null || (result.GetType() != fieldType && result.GetType().GetInterface(fieldType.FullName) == null))
-                    {
-                        return null;
-                    }
-
-                    return result;
-                }
-
-                return null;
-            }
-
-            if (fieldInfo.value.GetType().IsAssignableTo(fieldType))
-            {
-                return fieldInfo.value;
-            }
-            else if (fieldInfo.value is JsonElement jsonElement &&
-                GetJsonValue(type, fieldType, jsonElement, mode) is object jsonObject &&
-                (fieldType == jsonObject.GetType() ||
-                jsonObject.GetType().IsAssignableTo(fieldType)))
-            {
-                return jsonObject;
-            }
-            else if (TypeSerializers.Any(x => x.HandlesType(fieldType)))
-            {
-                foreach (var s in TypeSerializers)
-                {
-                    if (s.HandlesType(fieldType))
-                    {
-                        return fieldInfo.value is JsonElement element ? s.DeserializeJsonField(type, fieldType, fieldInfo, element, mode) :
-                            s.DeserializeField(type, fieldType, fieldInfo, mode);
-                    }
-                }
-            }
-            else if (fieldType.IsPrimitive)
-            {
-                if (fieldInfo.value is JsonElement element)
-                {
-                    var o = GetJsonValue(type, fieldType, element, mode);
-
-                    return o;
-                }
-
-                return Convert.ChangeType(fieldInfo.value, fieldType);
-            }
-            else if (!IsDirectParameter(fieldType.GetType()) &&
-                fieldType.GetCustomAttribute<SerializableAttribute>() != null)
-            {
-                {
-                    if (fieldInfo.value is Dictionary<object, object> pairs &&
-                        pairs.TryGetValue(nameof(SerializableStapleAssetContainer.typeName), out var t) &&
-                        t is string typeName &&
-                        pairs.TryGetValue(nameof(SerializableStapleAssetContainer.fields), out var p) &&
-                        p is Dictionary<object, object> fields)
-                    {
-                        try
-                        {
-                            var decodedContainer = DecodeContainer(typeName, fields);
-
-                            var value = DeserializeContainer(decodedContainer, mode);
-
-                            return value;
-                        }
-                        catch (Exception e)
-                        {
-                            Log.Debug($"[{LogTag}] Failed to deserialize a container of type {typeName}: {e}");
-
-                            return null;
-                        }
-                    }
-                }
-
-                {
-                    if (fieldInfo.value is JsonElement element &&
-                        element.ValueKind == JsonValueKind.Object &&
-                        element.TryGetProperty(nameof(SerializableStapleAssetContainer.typeName), out var typeNameProperty) &&
-                        typeNameProperty.ValueKind == JsonValueKind.String &&
-                        typeNameProperty.GetString() is string typeName &&
-                        element.TryGetProperty(nameof(SerializableStapleAssetContainer.fields), out var fieldsProperty) &&
-                        fieldsProperty.ValueKind == JsonValueKind.Object)
-                    {
-                        //TODO
-
-                        return null;
-                    }
-                }
-            }
-
-            if (fieldType.IsArray && IsValidType(fieldType.GetElementType()))
-            {
-                Array newValue = null;
-
-                var elementType = fieldType.GetElementType();
-
-                var sourceValue = GetArrayValue(fieldInfo, type, (t) => field.GetCustomAttribute(t) != null, mode);
-
-                if (sourceValue is byte[] encoded &&
-                    field.GetCustomAttribute<SerializeOptimizedAttribute>() is SerializeOptimizedAttribute optimization2)
-                {
-                    try
-                    {
-                        var bytes = DecodeOptimizedSerialization(encoded, optimization2.flags);
-
-                        if (bytes != null)
-                        {
-                            if (IsSerializableAsUnmanagedArray(fieldType.GetElementType()) &&
-                                fieldType.GetElementType() != typeof(bool))
-                            {
-                                var size = TypeCache.SizeOf(elementType.ToString());
-
-                                newValue = TypeCache.CreateArray(elementType.ToString(), bytes.Length / size);
-                            }
-                            else
-                            {
-                                newValue = TypeCache.CreateArray(elementType.ToString(), bytes.Length);
-                            }
-
-                            if (newValue != null)
-                            {
-                                DeserializeUnmanagedArray(bytes, newValue);
-                            }
-                        }
-                    }
-                    catch (Exception e)
-                    {
-                        Log.Debug($"[{LogTag}] Failed to deserialize {field.Name}: {e}");
-
-                        return null;
-                    }
-                }
-                else if (sourceValue is Array array)
-                {
-                    try
-                    {
-                        if (sourceValue is not string[] &&
-                            fieldType.GetElementType().IsPrimitive &&
-                            fieldType.GetElementType() != typeof(bool))
-                        {
-                            var size = TypeCache.SizeOf(elementType.ToString());
-
-                            newValue = TypeCache.CreateArray(elementType.ToString(), array.Length / size);
-                        }
-                        else
-                        {
-                            newValue = TypeCache.CreateArray(elementType.ToString(), array.Length);
-                        }
-
-                        if (newValue != null)
-                        {
-                            void DecodeArrayData(object[] arrayData)
-                            {
-                                for (var i = 0; i < arrayData.Length; i++)
-                                {
-                                    if (arrayData[i] is Dictionary<object, object> content)
-                                    {
-                                        if (content.TryGetValue(nameof(SerializableStapleAssetContainer.typeName), out var atn) &&
-                                            atn is string arrayTypeName &&
-                                            content.TryGetValue(nameof(SerializableStapleAssetContainer.fields), out var ap) &&
-                                            ap is Dictionary<object, object> arrayParameters)
-                                        {
-                                            try
-                                            {
-                                                var c = DecodeContainer(arrayTypeName, arrayParameters);
-
-                                                var itemValue = DeserializeContainer(c, mode);
-
-                                                if (itemValue != null)
-                                                {
-                                                    newValue.SetValue(itemValue, i);
-                                                }
-                                            }
-                                            catch (Exception e)
-                                            {
-                                                Log.Debug($"[{LogTag}] Failed to deserialize an item of type {arrayTypeName}: {e}");
-                                            }
-                                        }
-                                    }
-                                    else if (arrayData[i] is StapleSerializerContainer container)
-                                    {
-                                        try
-                                        {
-                                            var itemValue = DeserializeContainer(container, mode);
-
-                                            if (itemValue != null)
-                                            {
-                                                newValue.SetValue(itemValue, i);
-                                            }
-                                        }
-                                        catch (Exception e)
-                                        {
-                                            Log.Debug($"[{LogTag}] Failed to deserialize an item of type {container.typeName}: {e}");
-                                        }
-                                    }
-                                }
-                            }
-
-                            if (elementType.GetInterface(typeof(IGuidAsset).FullName) != null ||
-                                elementType == typeof(IGuidAsset))
-                            {
-                                for (var i = 0; i < array.Length; i++)
-                                {
-                                    if (array.GetValue(i) is string guid)
-                                    {
-                                        var asset = AssetSerialization.GetGuidAsset(elementType, guid);
-
-                                        newValue.SetValue(asset, i);
-                                    }
-                                }
-                            }
-                            else if (elementType == typeof(string))
-                            {
-                                for (var i = 0; i < array.Length; i++)
-                                {
-                                    newValue.SetValue(array.GetValue(i), i);
-                                }
-                            }
-                            else if (IsSerializableAsUnmanagedArray(elementType))
-                            {
-                                if (array is byte[] buffer)
-                                {
-                                    DeserializeUnmanagedArray(buffer, newValue);
-                                }
-                                else if(array is object[] arrayData)
-                                {
-                                    DecodeArrayData(arrayData);
-                                }
-                            }
-                            else if (elementType.GetCustomAttribute<SerializableAttribute>() != null &&
-                                array is object[] arrayData)
-                            {
-                                newValue = TypeCache.CreateArray(elementType.ToString(), arrayData.Length);
-
-                                if (newValue != null)
-                                {
-                                    DecodeArrayData(arrayData);
-                                }
-                            }
-                        }
-                    }
-                    catch (Exception e)
-                    {
-                        Log.Debug($"[{LogTag}] Failed to deserialize {field.Name}: {e}");
-
-                        return null;
-                    }
-                }
-                else if (sourceValue is string hexString &&
-                    field.GetCustomAttribute<SerializeOptimizedAttribute>() is SerializeOptimizedAttribute optimization)
-                {
-                    try
-                    {
-                        var bytes = DecodeOptimizedSerialization(hexString, optimization.flags);
-
-                        if (bytes != null)
-                        {
-                            if (IsSerializableAsUnmanagedArray(fieldType.GetElementType()) &&
-                                fieldType.GetElementType() != typeof(bool))
-                            {
-                                var size = TypeCache.SizeOf(elementType.ToString());
-
-                                newValue = TypeCache.CreateArray(elementType.ToString(), bytes.Length / size);
-                            }
-                            else
-                            {
-                                newValue = TypeCache.CreateArray(elementType.ToString(), bytes.Length);
-                            }
-
-                            if (newValue != null)
-                            {
-                                DeserializeUnmanagedArray(bytes, newValue);
-                            }
-                        }
-                    }
-                    catch (Exception e)
-                    {
-                        Log.Debug($"[{LogTag}] Failed to deserialize {field.Name}: {e}");
-
-                        return null;
-                    }
-                }
-                else if (fieldType.GetElementType().GetCustomAttribute<SerializableAttribute>() != null &&
-                    fieldInfo.value is List<SerializableStapleAssetContainer> containers)
-                {
-                    try
-                    {
-                        newValue = TypeCache.CreateArray(fieldType.GetElementType().ToString(), containers.Count);
-
-                        if (newValue != null)
-                        {
-                            for (var i = 0; i < containers.Count; i++)
-                            {
-                                try
-                                {
-                                    var itemValue = DeserializeContainer(containers[i].ToSerializerContainer(), mode);
-
-                                    if (itemValue != null)
-                                    {
-                                        newValue.SetValue(itemValue, i);
-                                    }
-                                }
-                                catch (Exception e)
-                                {
-                                    Log.Debug($"[{LogTag}] Failed to decode an item for {fieldType.GetElementType().ToString()}: {e}");
-                                }
-                            }
-                        }
-                    }
-                    catch (Exception e)
-                    {
-                        Log.Debug($"[{LogTag}] Failed to deserialize {field.Name}: {e}");
-
-                        return null;
-                    }
-                }
-
-                return newValue;
-            }
-
-            if (fieldType.IsGenericType)
-            {
-                if (fieldType.GetGenericTypeDefinition() == typeof(List<>))
-                {
-                    IList list = (IList)ObjectCreation.CreateObject(fieldType);
-
-                    if (list == null)
-                    {
-                        return null;
-                    }
-
-                    var fail = false;
-                    var elementType = fieldType.GenericTypeArguments[0];
-
-                    if (!IsValidType(elementType))
-                    {
-                        return null;
-                    }
-
-                    var sourceValue = GetArrayValue(fieldInfo, type, (t) => field.GetCustomAttribute(t) != null, mode);
-
-                    if (sourceValue is object[] array)
-                    {
-                        foreach (var item in array)
-                        {
-                            if (item == null)
-                            {
-                                list.Add(null);
-                            }
-                            else if (item.GetType().IsAssignableTo(elementType) ||
-                                IsSerializableAsUnmanagedArray(elementType))
-                            {
-                                list.Add(item);
-                            }
-                            else if (elementType.GetInterface(typeof(IGuidAsset).FullName) != null)
-                            {
-                                if (item is string guid)
-                                {
-                                    var v = AssetSerialization.GetGuidAsset(elementType, guid);
-
-                                    if (v != null)
-                                    {
-                                        list.Add(v);
-                                    }
-                                }
-                            }
-                            else if (elementType.GetCustomAttribute<SerializableAttribute>() != null)
-                            {
-                                try
-                                {
-                                    string innerTypeName = null;
-                                    Dictionary<object, object> parameters = null;
-
-                                    if (mode == StapleSerializationMode.Scene)
-                                    {
-                                        if (item is Dictionary<object, object> contents)
-                                        {
-                                            innerTypeName = elementType.ToString();
-
-                                            parameters = [];
-
-                                            foreach (var pair in contents)
-                                            {
-                                                if (pair.Key is string key)
-                                                {
-                                                    var elementField = elementType.GetField(key, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-
-                                                    if (elementField == null)
-                                                    {
-                                                        continue;
-                                                    }
-
-                                                    parameters.Add(key, new Dictionary<object, object>()
-                                                    {
-                                                        { nameof(StapleSerializerContainer.typeName), elementField.FieldType.ToString() },
-                                                        { nameof(StapleSerializerField.value), pair.Value },
-                                                    });
-                                                }
-                                            }
-                                        }
-                                    }
-                                    else if (item is Dictionary<object, object> itemData &&
-                                        itemData.Count == 2 &&
-                                        itemData.ContainsKey(nameof(StapleSerializerContainer.typeName)) &&
-                                        itemData.ContainsKey(nameof(StapleSerializerContainer.fields)) &&
-                                        itemData[nameof(StapleSerializerContainer.typeName)] is string &&
-                                        itemData[nameof(StapleSerializerContainer.fields)] is Dictionary<object, object>)
-                                    {
-                                        innerTypeName = (string)itemData[nameof(StapleSerializerContainer.typeName)];
-                                        parameters = (Dictionary<object, object>)itemData[nameof(StapleSerializerContainer.fields)];
-                                    }
-                                    //TODO: Check if still usable. Probably not.
-                                    else if (item is object[] containers &&
-                                        containers.Length == 2 &&
-                                        containers[0] is string &&
-                                        containers[1] is Dictionary<object, object>) //Name and parameters
-                                    {
-                                        innerTypeName = (string)containers[0];
-                                        parameters = (Dictionary<object, object>)containers[1];
-                                    }
-
-                                    if (innerTypeName != null && parameters != null)
-                                    {
-                                        var itemContainer = new SerializableStapleAssetContainer()
-                                        {
-                                            typeName = innerTypeName,
-                                        };
-
-                                        var containerParameters = new Dictionary<string, SerializableStapleAssetParameter>();
-
-                                        foreach (var containerPair in parameters)
-                                        {
-                                            string containerKey = null;
-                                            string parameterTypeName = null;
-                                            object parameterValue = null;
-                                            var encoded = false;
-                                            var compress = false;
-                                            var useBase64 = false;
-
-                                            if (containerPair.Key is string &&
-                                                containerPair.Value is Dictionary<object, object> containerData &&
-                                                containerData.ContainsKey(nameof(StapleSerializerContainer.typeName)) &&
-                                                containerData.ContainsKey(nameof(StapleSerializerField.value)))
-                                            {
-                                                containerKey = (string)containerPair.Key;
-                                                parameterTypeName = (string)containerData[nameof(StapleSerializerContainer.typeName)];
-
-                                                if (containerData[nameof(StapleSerializerContainer.typeName)] is string &&
-                                                    containerData.TryGetValue(nameof(StapleSerializerField.value), out var value))
-                                                {
-                                                    if (value is byte[] &&
-                                                        containerData.TryGetValue(nameof(StapleSerializerField.encoded), out var encodedObject) &&
-                                                        containerData.TryGetValue(nameof(StapleSerializerField.compress), out var compressObject) &&
-                                                        containerData.TryGetValue(nameof(StapleSerializerField.useBase64), out var useBase64Object) &&
-                                                        encodedObject is bool encodedValue &&
-                                                        compressObject is bool compressValue &&
-                                                        useBase64Object is bool useBase64Value)
-                                                    {
-                                                        parameterValue = value;
-                                                        encoded = encodedValue;
-                                                        compress = compressValue;
-                                                        useBase64 = useBase64Value;
-                                                    }
-                                                    else
-                                                    {
-                                                        parameterValue = value;
-                                                    }
-                                                }
-                                            }
-                                            //TODO: Check if still usable. Probably not.
-                                            else if (containerPair.Key is string &&
-                                                containerPair.Value is object[] pieces &&
-                                                pieces.Length == 2 &&
-                                                pieces[0] is string)
-                                            {
-                                                containerKey = (string)containerPair.Key;
-                                                parameterTypeName = (string)((object[])containerPair.Value)[0];
-                                                parameterValue = (string)((object[])containerPair.Value)[1];
-                                            }
-
-                                            if (containerKey != null &&
-                                                parameterTypeName != null &&
-                                                parameterValue != null)
-                                            {
-                                                var tempParameter = new SerializableStapleAssetParameter()
-                                                {
-                                                    typeName = parameterTypeName,
-                                                    value = parameterValue,
-                                                    encoded = encoded,
-                                                    compress = compress,
-                                                    useBase64 = useBase64,
-                                                };
-
-                                                containerParameters.Add(containerKey, tempParameter);
-                                            }
-                                        }
-
-                                        itemContainer.fields = containerParameters;
-
-                                        var itemInstance = DeserializeContainer(itemContainer.ToSerializerContainer(), mode);
-
-                                        if (itemInstance != null)
-                                        {
-                                            list.Add(itemInstance);
-                                        }
-                                    }
-                                }
-                                catch (Exception e)
-                                {
-                                    Log.Debug($"[{LogTag}] Failed to deserialize a {elementType.ToString()}: {e}");
-
-                                    continue;
-                                }
-                            }
-                            else
-                            {
-                                try
-                                {
-                                    var value = Convert.ChangeType(item, elementType.GenericTypeArguments[0]);
-
-                                    list.Add(value);
-                                }
-                                catch (Exception e)
-                                {
-                                    fail = true;
-
-                                    Log.Debug($"[{LogTag}] Failed to deserialize a {elementType.GenericTypeArguments[0].ToString()}: {e}");
-
-                                    break;
-                                }
-                            }
-                        }
-
-                        if (fail)
-                        {
-                            return null;
-                        }
-
-                        return list;
-                    }
-                    else if (sourceValue is string hexString &&
-                        field.GetCustomAttribute<SerializeOptimizedAttribute>() is SerializeOptimizedAttribute optimization)
-                    {
-                        Array newValue = null;
-
-                        try
-                        {
-                            var bytes = DecodeOptimizedSerialization(hexString, optimization.flags);
-
-                            if (bytes != null)
-                            {
-                                if (IsSerializableAsUnmanagedArray(elementType) &&
-                                    elementType != typeof(bool))
-                                {
-                                    var size = TypeCache.SizeOf(elementType.ToString());
-
-                                    newValue = TypeCache.CreateArray(elementType.ToString(), bytes.Length / size);
-                                }
-                                else
-                                {
-                                    newValue = TypeCache.CreateArray(elementType.ToString(), bytes.Length);
-                                }
-
-                                if (newValue != null)
-                                {
-                                    DeserializeUnmanagedArray(bytes, newValue);
-                                }
-                            }
-                        }
-                        catch (Exception e)
-                        {
-                            Log.Debug($"[{LogTag}] Failed to deserialize base64 array of {elementType.ToString()}: {e}");
-
-                            return null;
-                        }
-
-                        if (newValue != null)
-                        {
-                            foreach (var element in newValue)
-                            {
-                                list.Add(element);
-                            }
-
-                            return list;
-                        }
-                    }
-                    else if (sourceValue is byte[] encoded &&
-                        field.GetCustomAttribute<SerializeOptimizedAttribute>() is SerializeOptimizedAttribute optimization2)
-                    {
-                        Array newValue = null;
-
-                        try
-                        {
-                            var bytes = DecodeOptimizedSerialization(encoded, optimization2.flags);
-
-                            if (bytes != null)
-                            {
-                                if (IsSerializableAsUnmanagedArray(elementType) &&
-                                    elementType != typeof(bool))
-                                {
-                                    var size = TypeCache.SizeOf(elementType.ToString());
-
-                                    newValue = TypeCache.CreateArray(elementType.ToString(), bytes.Length / size);
-                                }
-                                else
-                                {
-                                    newValue = TypeCache.CreateArray(elementType.ToString(), bytes.Length);
-                                }
-
-                                if (newValue != null)
-                                {
-                                    DeserializeUnmanagedArray(bytes, newValue);
-                                }
-                            }
-                        }
-                        catch (Exception e)
-                        {
-                            Log.Debug($"[{LogTag}] Failed to deserialize base64 array of {elementType.ToString()}: {e}");
-
-                            return null;
-                        }
-
-                        if (newValue != null)
-                        {
-                            foreach (var element in newValue)
-                            {
-                                list.Add(element);
-                            }
-
-                            return list;
-                        }
-                    }
-
-                    return null;
-                }
-            }
-
-            if (fieldType == typeof(SerializableStapleAssetContainer) &&
-                field.GetValue(fieldInfo.value) is SerializableStapleAssetContainer innerContainer)
-            {
-                var value = DeserializeContainer(innerContainer.ToSerializerContainer(), mode);
-
-                return value;
-            }
-
-            {
-                var v = fieldInfo.value is JsonElement element ? GetJsonValue(type, fieldType, element, mode) : fieldInfo.value;
-
-                if (fieldType.IsEnum && v is string str)
-                {
-                    if (Enum.TryParse(fieldType, str, true, out var enumValue))
-                    {
-                        return enumValue;
-                    }
-
-                    return null;
-                }
-            }
-
-            {
-                var v = fieldInfo.value is JsonElement element ? GetJsonValue(type, fieldType, element, mode) : fieldInfo.value;
-
-                return v;
-            }
-        }
-        catch (Exception e)
-        {
-            Log.Debug($"[{LogTag}] Failed to deserialize field {field.Name} for {type.ToString()}: {e}");
-
-            return null;
-        }
-    }
-
-    private static object DeserializeProperty(Type type, PropertyInfo property, Type fieldType, StapleSerializerField fieldInfo,
-        StapleSerializationMode mode)
-    {
-        try
-        {
-            var valueType = TypeCache.GetType(fieldInfo.typeName);
-
-            if (valueType == null ||
-                property == null ||
-                fieldInfo.value == null ||
-                ((property.GetCustomAttribute<SerializeInEditorAttribute>() != null ||
-                fieldType.GetCustomAttribute<SerializeInEditorAttribute>() != null) && !Platform.IsEditor) ||
-                (fieldType.ToString() != fieldInfo.typeName && valueType.GetInterface(fieldType.FullName) == null))
-            {
-                return null;
-            }
-
-            if (valueType.GetInterface(typeof(IGuidAsset).FullName) != null ||
-                valueType == typeof(IGuidAsset))
-            {
-                string v = null;
-
-                if (fieldInfo.value is string str)
-                {
-                    v = str;
-                }
-                else if (fieldInfo.value is JsonElement element && element.ValueKind == JsonValueKind.String)
-                {
-                    v = element.GetString();
-                }
-
-                if (v is string guid)
-                {
-                    var result = AssetSerialization.GetGuidAsset(valueType, guid);
-
-                    if (result == null || (result.GetType() != fieldType && result.GetType().GetInterface(fieldType.FullName) == null))
-                    {
-                        return null;
-                    }
-
-                    return result;
-                }
-
-                return null;
-            }
-
-            if (fieldInfo.value.GetType().IsAssignableTo(fieldType))
-            {
-                return fieldInfo.value;
-            }
-            else if (fieldInfo.value is JsonElement jsonElement &&
-                GetJsonValue(type, fieldType, jsonElement, mode) is object jsonObject &&
-                (fieldType == jsonObject.GetType() ||
-                jsonObject.GetType().IsAssignableTo(fieldType)))
-            {
-                return jsonObject;
-            }
-            else if (IsSerializableAsUnmanagedArray(fieldType))
-            {
-                if (fieldInfo.value is JsonElement element)
-                {
-                    var o = GetJsonValue(type, fieldType, element, mode);
-
-                    return o;
-                }
-
-                return Convert.ChangeType(fieldInfo.value, fieldType);
-            }
-            else if (TypeSerializers.Any(x => x.HandlesType(fieldType)))
-            {
-                foreach (var s in TypeSerializers)
-                {
-                    if (s.HandlesType(fieldType))
-                    {
-                        return fieldInfo.value is JsonElement element ? s.DeserializeJsonField(type, fieldType, fieldInfo, element, mode) :
-                            s.DeserializeField(type, fieldType, fieldInfo, mode);
-                    }
-                }
-            }
-            else if (!IsDirectParameter(fieldType.GetType()) &&
-                fieldType.GetCustomAttribute<SerializableAttribute>() != null)
-            {
-                {
-                    if (fieldInfo.value is Dictionary<object, object> pairs &&
-                        pairs.TryGetValue(nameof(SerializableStapleAssetContainer.typeName), out var t) &&
-                        t is string typeName &&
-                        pairs.TryGetValue(nameof(SerializableStapleAssetContainer.fields), out var p) &&
-                        p is Dictionary<object, object> fields)
-                    {
-                        try
-                        {
-                            var decodedContainer = DecodeContainer(typeName, fields);
-
-                            var value = DeserializeContainer(decodedContainer, mode);
-
-                            return value;
-                        }
-                        catch (Exception e)
-                        {
-                            Log.Debug($"[{LogTag}] Failed to deserialize a container of type {typeName}: {e}");
-
-                            return null;
-                        }
-                    }
-                }
-
-                {
-                    if (fieldInfo.value is JsonElement element &&
-                        element.ValueKind == JsonValueKind.Object &&
-                        element.TryGetProperty(nameof(SerializableStapleAssetContainer.typeName), out var typeNameProperty) &&
-                        typeNameProperty.ValueKind == JsonValueKind.String &&
-                        typeNameProperty.GetString() is string typeName &&
-                        element.TryGetProperty(nameof(SerializableStapleAssetContainer.fields), out var fieldsProperty) &&
-                        fieldsProperty.ValueKind == JsonValueKind.Object)
-                    {
-                        //TODO
-
-                        return null;
-                    }
-                }
-            }
-
-            if (fieldType.IsArray && IsValidType(fieldType.GetElementType()))
-            {
-                Array newValue = null;
-
-                var elementType = fieldType.GetElementType();
-
-                var sourceValue = GetArrayValue(fieldInfo, type, (t) => property.GetCustomAttribute(t) != null, mode);
-
-                if (sourceValue is Array array)
-                {
-                    try
-                    {
-                        if (sourceValue is not string[] &&
-                            IsSerializableAsUnmanagedArray(fieldType.GetElementType()) &&
-                            fieldType.GetElementType() != typeof(bool))
-                        {
-                            var size = TypeCache.SizeOf(elementType.ToString());
-
-                            newValue = TypeCache.CreateArray(elementType.ToString(), array.Length / size);
-                        }
-                        else
-                        {
-                            newValue = TypeCache.CreateArray(elementType.ToString(), array.Length);
-                        }
-
-                        if (newValue != null)
-                        {
-                            if (elementType.GetInterface(typeof(IGuidAsset).FullName) != null ||
-                                elementType == typeof(IGuidAsset))
-                            {
-                                for (var i = 0; i < array.Length; i++)
-                                {
-                                    if (array.GetValue(i) is string guid)
-                                    {
-                                        var asset = AssetSerialization.GetGuidAsset(elementType, guid);
-
-                                        newValue.SetValue(asset, i);
-                                    }
-                                }
-                            }
-                            else if (elementType == typeof(string))
-                            {
-                                for (var i = 0; i < array.Length; i++)
-                                {
-                                    newValue.SetValue(array.GetValue(i), i);
-                                }
-                            }
-                            else if (IsSerializableAsUnmanagedArray(elementType))
-                            {
-                                if (array is byte[] buffer)
-                                {
-                                    DeserializeUnmanagedArray(buffer, newValue);
-                                }
-                            }
-                            else if (elementType.GetCustomAttribute<SerializableAttribute>() != null &&
-                                array is object[] arrayData)
-                            {
-                                newValue = TypeCache.CreateArray(elementType.ToString(), arrayData.Length);
-
-                                if (newValue != null)
-                                {
-                                    for (var i = 0; i < arrayData.Length; i++)
-                                    {
-                                        if (arrayData[i] is Dictionary<object, object> content)
-                                        {
-                                            if (content.TryGetValue(nameof(SerializableStapleAssetContainer.typeName), out var atn) &&
-                                                atn is string arrayTypeName &&
-                                                content.TryGetValue(nameof(SerializableStapleAssetContainer.fields), out var ap) &&
-                                                ap is Dictionary<object, object> arrayParameters)
-                                            {
-                                                try
-                                                {
-                                                    var c = DecodeContainer(arrayTypeName, arrayParameters);
-
-                                                    var itemValue = DeserializeContainer(c, mode);
-
-                                                    if (itemValue != null)
-                                                    {
-                                                        newValue.SetValue(itemValue, i);
-                                                    }
-                                                }
-                                                catch (Exception e)
-                                                {
-                                                    Log.Debug($"[{LogTag}] Failed to deserialize an item of type {arrayTypeName}: {e}");
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    catch (Exception e)
-                    {
-                        Log.Debug($"[{LogTag}] Failed to deserialize {property.Name}: {e}");
-
-                        return null;
-                    }
-                }
-                else if (sourceValue is string hexString &&
-                    property.GetCustomAttribute<SerializeOptimizedAttribute>() is SerializeOptimizedAttribute optimization)
-                {
-                    try
-                    {
-                        var bytes = DecodeOptimizedSerialization(hexString, optimization.flags);
-
-                        if (bytes != null)
-                        {
-                            if (IsSerializableAsUnmanagedArray(fieldType.GetElementType()) &&
-                                fieldType.GetElementType() != typeof(bool))
-                            {
-                                var size = TypeCache.SizeOf(elementType.ToString());
-
-                                newValue = TypeCache.CreateArray(elementType.ToString(), bytes.Length / size);
-                            }
-                            else
-                            {
-                                newValue = TypeCache.CreateArray(elementType.ToString(), bytes.Length);
-                            }
-
-                            if (newValue != null)
-                            {
-                                DeserializeUnmanagedArray(bytes, newValue);
-                            }
-                        }
-                    }
-                    catch (Exception e)
-                    {
-                        Log.Debug($"[{LogTag}] Failed to deserialize {property.Name}: {e}");
-
-                        return null;
-                    }
-                }
-                else if (sourceValue is byte[] encoded &&
-                    property.GetCustomAttribute<SerializeOptimizedAttribute>() is SerializeOptimizedAttribute optimization2)
-                {
-                    try
-                    {
-                        var bytes = DecodeOptimizedSerialization(encoded, optimization2.flags);
-
-                        if (bytes != null)
-                        {
-                            if (IsSerializableAsUnmanagedArray(fieldType.GetElementType()) &&
-                                fieldType.GetElementType() != typeof(bool))
-                            {
-                                var size = TypeCache.SizeOf(elementType.ToString());
-
-                                newValue = TypeCache.CreateArray(elementType.ToString(), bytes.Length / size);
-                            }
-                            else
-                            {
-                                newValue = TypeCache.CreateArray(elementType.ToString(), bytes.Length);
-                            }
-
-                            if (newValue != null)
-                            {
-                                DeserializeUnmanagedArray(bytes, newValue);
-                            }
-                        }
-                    }
-                    catch (Exception e)
-                    {
-                        Log.Debug($"[{LogTag}] Failed to deserialize {property.Name}: {e}");
-
-                        return null;
-                    }
-                }
-                else if (fieldType.GetElementType().GetCustomAttribute<SerializableAttribute>() != null &&
-                    fieldInfo.value is List<SerializableStapleAssetContainer> containers)
-                {
-                    try
-                    {
-                        newValue = TypeCache.CreateArray(fieldType.GetElementType().ToString(), containers.Count);
-
-                        if (newValue != null)
-                        {
-                            for (var i = 0; i < containers.Count; i++)
-                            {
-                                try
-                                {
-                                    var itemValue = DeserializeContainer(containers[i].ToSerializerContainer(), mode);
-
-                                    if (itemValue != null)
-                                    {
-                                        newValue.SetValue(itemValue, i);
-                                    }
-                                }
-                                catch (Exception e)
-                                {
-                                    Log.Debug($"[{LogTag}] Failed to decode an item for {fieldType.GetElementType().ToString()}: {e}");
-                                }
-                            }
-                        }
-                    }
-                    catch (Exception e)
-                    {
-                        Log.Debug($"[{LogTag}] Failed to deserialize {property.Name}: {e}");
-
-                        return null;
-                    }
-                }
-
-                return newValue;
-            }
-
-            if (fieldType.IsGenericType)
-            {
-                if (fieldType.GetGenericTypeDefinition() == typeof(List<>))
-                {
-                    IList list = (IList)ObjectCreation.CreateObject(fieldType);
-
-                    if (list == null)
-                    {
-                        return null;
-                    }
-
-                    var fail = false;
-                    var elementType = fieldType.GenericTypeArguments[0];
-
-                    if (!IsValidType(elementType))
-                    {
-                        return null;
-                    }
-
-                    var sourceValue = GetArrayValue(fieldInfo, type, (t) => property.GetCustomAttribute(t) != null, mode);
-
-                    if (sourceValue is object[] array)
-                    {
-                        foreach (var item in array)
-                        {
-                            if (item == null)
-                            {
-                                list.Add(null);
-                            }
-                            else if (item.GetType().IsAssignableTo(elementType) ||
-                                IsSerializableAsUnmanagedArray(elementType))
-                            {
-                                list.Add(item);
-                            }
-                            else if (elementType.GetInterface(typeof(IGuidAsset).FullName) != null)
-                            {
-                                if (item is string guid)
-                                {
-                                    var v = AssetSerialization.GetGuidAsset(elementType, guid);
-
-                                    if (v != null)
-                                    {
-                                        list.Add(v);
-                                    }
-                                }
-                            }
-                            else if (elementType.GetCustomAttribute<SerializableAttribute>() != null)
-                            {
-                                try
-                                {
-                                    string innerTypeName = null;
-                                    Dictionary<object, object> parameters = null;
-
-                                    if (mode == StapleSerializationMode.Scene)
-                                    {
-                                        if (item is Dictionary<object, object> contents)
-                                        {
-                                            innerTypeName = elementType.ToString();
-
-                                            parameters = [];
-
-                                            foreach (var pair in contents)
-                                            {
-                                                if (pair.Key is string key)
-                                                {
-                                                    var elementField = elementType.GetField(key, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-
-                                                    if (elementField == null)
-                                                    {
-                                                        continue;
-                                                    }
-
-                                                    parameters.Add(key, new Dictionary<object, object>()
-                                                    {
-                                                        { nameof(StapleSerializerContainer.typeName), elementField.FieldType.ToString() },
-                                                        { nameof(StapleSerializerField.value), pair.Value },
-                                                    });
-                                                }
-                                            }
-                                        }
-                                    }
-                                    else if (item is Dictionary<object, object> itemData &&
-                                        itemData.Count == 2 &&
-                                        itemData.ContainsKey(nameof(StapleSerializerContainer.typeName)) &&
-                                        itemData.ContainsKey(nameof(StapleSerializerContainer.fields)) &&
-                                        itemData[nameof(StapleSerializerContainer.typeName)] is string &&
-                                        itemData[nameof(StapleSerializerContainer.fields)] is Dictionary<object, object>)
-                                    {
-                                        innerTypeName = (string)itemData[nameof(StapleSerializerContainer.typeName)];
-                                        parameters = (Dictionary<object, object>)itemData[nameof(StapleSerializerContainer.fields)];
-                                    }
-                                    //TODO: Check if still usable. Probably not.
-                                    else if (item is object[] containers &&
-                                        containers.Length == 2 &&
-                                        containers[0] is string &&
-                                        containers[1] is Dictionary<object, object>) //Name and parameters
-                                    {
-                                        innerTypeName = (string)containers[0];
-                                        parameters = (Dictionary<object, object>)containers[1];
-                                    }
-
-                                    if (innerTypeName != null && parameters != null)
-                                    {
-                                        var itemContainer = new SerializableStapleAssetContainer()
-                                        {
-                                            typeName = innerTypeName,
-                                        };
-
-                                        var containerParameters = new Dictionary<string, SerializableStapleAssetParameter>();
-
-                                        foreach (var containerPair in parameters)
-                                        {
-                                            string containerKey = null;
-                                            string parameterTypeName = null;
-                                            object parameterValue = null;
-
-                                            if (containerPair.Key is string &&
-                                                containerPair.Value is Dictionary<object, object> containerData &&
-                                                containerData.Count == 2 &&
-                                                containerData.ContainsKey(nameof(StapleSerializerContainer.typeName)) &&
-                                                containerData.ContainsKey(nameof(StapleSerializerField.value)) &&
-                                                containerData[nameof(StapleSerializerContainer.typeName)] is string)
-                                            {
-                                                containerKey = (string)containerPair.Key;
-                                                parameterTypeName = (string)containerData[nameof(StapleSerializerContainer.typeName)];
-                                                parameterValue = containerData["value"];
-                                            }
-                                            //TODO: Check if still usable. Probably not.
-                                            else if (containerPair.Key is string &&
-                                                containerPair.Value is object[] pieces &&
-                                                pieces.Length == 2 &&
-                                                pieces[0] is string)
-                                            {
-                                                containerKey = (string)containerPair.Key;
-                                                parameterTypeName = (string)((object[])containerPair.Value)[0];
-                                                parameterValue = (string)((object[])containerPair.Value)[1];
-                                            }
-
-                                            if (containerKey != null &&
-                                                parameterTypeName != null &&
-                                                parameterValue != null)
-                                            {
-                                                var tempParameter = new SerializableStapleAssetParameter()
-                                                {
-                                                    typeName = parameterTypeName,
-                                                    value = parameterValue,
-                                                };
-
-                                                containerParameters.Add(containerKey, tempParameter);
-                                            }
-                                        }
-
-                                        itemContainer.fields = containerParameters;
-
-                                        var itemInstance = DeserializeContainer(itemContainer.ToSerializerContainer(), mode);
-
-                                        if (itemInstance != null)
-                                        {
-                                            list.Add(itemInstance);
-                                        }
-                                    }
-                                }
-                                catch (Exception e)
-                                {
-                                    Log.Debug($"[{LogTag}] Failed to deserialize a {elementType.ToString()}: {e}");
-
-                                    continue;
-                                }
-                            }
-                            else
-                            {
-                                try
-                                {
-                                    var value = Convert.ChangeType(item, elementType.GenericTypeArguments[0]);
-
-                                    list.Add(value);
-                                }
-                                catch (Exception e)
-                                {
-                                    fail = true;
-
-                                    Log.Debug($"[{LogTag}] Failed to deserialize a {elementType.GenericTypeArguments[0].ToString()}: {e}");
-
-                                    break;
-                                }
-                            }
-                        }
-
-                        if (fail)
-                        {
-                            return null;
-                        }
-
-                        return list;
-                    }
-                    else if (sourceValue is string hexString &&
-                        property.GetCustomAttribute<SerializeOptimizedAttribute>() is SerializeOptimizedAttribute optimization)
-                    {
-                        Array newValue = null;
-
-                        try
-                        {
-                            var bytes = DecodeOptimizedSerialization(hexString, optimization.flags);
-
-                            if (bytes != null)
-                            {
-                                if (IsSerializableAsUnmanagedArray(elementType) &&
-                                    elementType != typeof(bool))
-                                {
-                                    var size = TypeCache.SizeOf(elementType.ToString());
-
-                                    newValue = TypeCache.CreateArray(elementType.ToString(), bytes.Length / size);
-                                }
-                                else
-                                {
-                                    newValue = TypeCache.CreateArray(elementType.ToString(), bytes.Length);
-                                }
-
-                                if (newValue != null)
-                                {
-                                    DeserializeUnmanagedArray(bytes, newValue);
-                                }
-                            }
-                        }
-                        catch (Exception e)
-                        {
-                            Log.Debug($"[{LogTag}] Failed to deserialize base64 array of {elementType.ToString()}: {e}");
-
-                            return null;
-                        }
-
-                        if (newValue != null)
-                        {
-                            foreach (var element in newValue)
-                            {
-                                list.Add(element);
-                            }
-
-                            return list;
-                        }
-                    }
-                    else if (sourceValue is byte[] encoded &&
-                        property.GetCustomAttribute<SerializeOptimizedAttribute>() is SerializeOptimizedAttribute optimization2)
-                    {
-                        Array newValue = null;
-
-                        try
-                        {
-                            var bytes = DecodeOptimizedSerialization(encoded, optimization2.flags);
-
-                            if (bytes != null)
-                            {
-                                if (IsSerializableAsUnmanagedArray(elementType) &&
-                                    elementType != typeof(bool))
-                                {
-                                    var size = TypeCache.SizeOf(elementType.ToString());
-
-                                    newValue = TypeCache.CreateArray(elementType.ToString(), bytes.Length / size);
-                                }
-                                else
-                                {
-                                    newValue = TypeCache.CreateArray(elementType.ToString(), bytes.Length);
-                                }
-
-                                if (newValue != null)
-                                {
-                                    DeserializeUnmanagedArray(bytes, newValue);
-                                }
-                            }
-                        }
-                        catch (Exception e)
-                        {
-                            Log.Debug($"[{LogTag}] Failed to deserialize base64 array of {elementType.ToString()}: {e}");
-
-                            return null;
-                        }
-
-                        if (newValue != null)
-                        {
-                            foreach (var element in newValue)
-                            {
-                                list.Add(element);
-                            }
-
-                            return list;
-                        }
-                    }
-
-                    return null;
-                }
-            }
-
-            if (fieldType == typeof(SerializableStapleAssetContainer) &&
-                property.GetValue(fieldInfo.value) is SerializableStapleAssetContainer innerContainer)
-            {
-                var value = DeserializeContainer(innerContainer.ToSerializerContainer(), mode);
-
-                return value;
-            }
-
-            {
-                var v = fieldInfo.value is JsonElement element ? GetJsonValue(type, fieldType, element, mode) : fieldInfo.value;
-
-                if (fieldType.IsEnum && v is string str)
-                {
-                    if (Enum.TryParse(fieldType, str, true, out var enumValue))
-                    {
-                        return enumValue;
-                    }
-
-                    return null;
-                }
-            }
-
-            {
-                var v = fieldInfo.value is JsonElement element ? GetJsonValue(type, fieldType, element, mode) : fieldInfo.value;
-
-                return v;
-            }
-        }
-        catch (Exception e)
-        {
-            Log.Debug($"[{LogTag}] Failed to deserialize field {property.Name} for {type.ToString()}: {e}");
-
-            return null;
-        }
-    }
-
     /// <summary>
     /// Deserializes a container into an object instance
     /// </summary>
@@ -2548,7 +1659,7 @@ internal static class StapleSerializer
                             return false;
                         }
 
-                        var value = DeserializeField(type, field, field.FieldType, pair.Value, mode);
+                        var value = DeserializeGeneric(new(instance, field, null), pair.Value, mode);
 
                         if (field.FieldType == typeof(Entity) && value is int i)
                         {
@@ -2590,7 +1701,7 @@ internal static class StapleSerializer
                             continue;
                         }
 
-                        var value = DeserializeProperty(type, property, property.PropertyType, pair.Value, mode);
+                        var value = DeserializeGeneric(new(instance, property, null), pair.Value, mode);
 
                         if (property.PropertyType == typeof(Entity) && value is int i)
                         {
