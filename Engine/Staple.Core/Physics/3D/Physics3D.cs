@@ -568,7 +568,7 @@ public sealed class Physics3D : ISubsystem
     /// <returns>The body if available, or null</returns>
     public IBody3D GetBody(Entity entity)
     {
-        if (!implIsValid)
+        if (!implIsValid || !entity.IsValid)
         {
             return default;
         }
