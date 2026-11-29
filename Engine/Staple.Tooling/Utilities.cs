@@ -215,6 +215,30 @@ public class Utilities
                 }
             }
 
+            if(outValue.TryGetValue(nameof(SerializableStapleAssetParameter.encoded), out var e) && e is bool encoded && encoded &&
+                outValue.TryGetValue(nameof(SerializableStapleAssetParameter.compress), out var c) && c is bool compressed &&
+                outValue.TryGetValue(nameof(SerializableStapleAssetParameter.useBase64), out var b) && b is bool base64 &&
+                outValue.TryGetValue(nameof(SerializableStapleAssetParameter.value), out var value))
+            {
+                if(value is string encodedData)
+                {
+                    var flags = SerializeOptimizedAttribute.OptionFlags.None;
+
+                    if (base64)
+                    {
+                        flags |= SerializeOptimizedAttribute.OptionFlags.UseBase64;
+                    }
+
+                    //Don't decompress
+                    var byteData = StapleSerializer.DecodeOptimizedSerialization(encodedData, flags);
+
+                    if (byteData != null)
+                    {
+                        outValue[nameof(SerializableStapleAssetParameter.value)] = byteData;
+                    }
+                }
+            }
+
             return outValue;
         }
         else if (target is JArray arrayValue)

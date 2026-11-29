@@ -170,7 +170,7 @@ public partial class CombinedMeshAsset : IStapleAsset
                 Colors2Internal = colors2,
                 Colors3Internal = colors3,
                 Colors4Internal = colors4,
-                MeshTopology = meshTopology,
+                meshTopology = meshTopology,
             };
         }
     }

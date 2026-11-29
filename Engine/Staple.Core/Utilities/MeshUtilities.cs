@@ -72,17 +72,17 @@ public static class MeshUtilities
 
         public CombinedMeshAsset ToAsset()
         {
-            var outValue = new CombinedMeshAsset()
-            {
-                combinedBoundsCenter = combinedMeshBounds.center,
-                combinedBoundsSize = combinedMeshBounds.size,
-            };
-
             if (combinedMeshes.Count != combinedMaterials.Count ||
                 combinedMeshes.Count == 0)
             {
                 return null;
             }
+
+            var outValue = new CombinedMeshAsset()
+            {
+                combinedBoundsCenter = combinedMeshBounds.center,
+                combinedBoundsSize = combinedMeshBounds.size,
+            };
 
             for (var i = 0; i < combinedMeshes.Count; i++)
             {
@@ -96,6 +96,7 @@ public static class MeshUtilities
                     materialGuid = material.Guid.Guid,
                     vertices = mesh.VerticesInternal,
                     indices = mesh.IndicesInternal,
+                    meshTopology = mesh.meshTopology,
                 };
 
                 if(components.HasFlag(MeshAssetComponent.UV1))
