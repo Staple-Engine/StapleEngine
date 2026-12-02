@@ -246,22 +246,22 @@ internal class ThumbnailCache
                         var cameraTransformMatrix = cameraTransform.Matrix;
                         var cameraProjection = Camera.ProjectionCustomSize(camera, Vector2Int.One * ThumbnailSize);
 
+                        LightSystem.OverrideLights = [light];
+
+                        LightSystem.OverrideAmbientColor = Color.Black;
+
                         RenderSystem.Render(renderTarget, camera.clearMode, camera.clearColor, new(0, 0, 1, 1),
                             in cameraTransformMatrix, in cameraProjection, cameraTransform.Position, cameraTransform.Forward,
                             new(LayerMask.GetMask(StapleEditor.RenderTargetLayerName)),
                             () =>
                             {
-                                LightSystem.OverrideLights = [light];
-
-                                LightSystem.OverrideAmbientColor = Color.Black;
-
                                 RenderSystem.Instance.RenderEntity(camera, cameraTransform,
                                     tempEntity, tempEntity.GetComponent<Transform>(), false);
-
-                                LightSystem.OverrideLights = overrideLights;
-                                LightSystem.OverrideAmbientColor = overrideAmbientColor;
                             },
                             ref lightBuffer);
+
+                        LightSystem.OverrideLights = overrideLights;
+                        LightSystem.OverrideAmbientColor = overrideAmbientColor;
 
                         renderTarget.GetColorTexture(0).ReadPixels((texture, data) =>
                         {
@@ -523,22 +523,22 @@ internal class ThumbnailCache
                         var cameraTransformMatrix = cameraTransform.Matrix;
                         var cameraProjection = Camera.ProjectionCustomSize(camera, Vector2Int.One * ThumbnailSize);
 
+                        LightSystem.OverrideLights = [light];
+
+                        LightSystem.OverrideAmbientColor = Color.Black;
+
                         RenderSystem.Render(renderTarget, camera.clearMode, camera.clearColor, new(0, 0, 1, 1),
                             in cameraTransformMatrix, in cameraProjection, cameraTransform.Position, cameraTransform.Forward,
                             new(LayerMask.GetMask(StapleEditor.RenderTargetLayerName)),
                             () =>
                             {
-                                LightSystem.OverrideLights = [light];
-
-                                LightSystem.OverrideAmbientColor = Color.Black;
-
                                 RenderSystem.Instance.RenderEntity(camera, cameraTransform,
                                     tempEntity, tempEntity.GetComponent<Transform>(), false);
-
-                                LightSystem.OverrideLights = overrideLights;
-                                LightSystem.OverrideAmbientColor = overrideAmbientColor;
                             },
                             ref lightBuffer);
+
+                        LightSystem.OverrideLights = overrideLights;
+                        LightSystem.OverrideAmbientColor = overrideAmbientColor;
 
                         renderTarget.GetColorTexture(0).ReadPixels((texture, data) =>
                         {

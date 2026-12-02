@@ -571,6 +571,8 @@ public sealed class MeshRenderSystem : RenderSystemBase
 
     public override void Submit()
     {
+        renderData.UpdateVisibility();
+
         renderData.Submit();
     }
 }
