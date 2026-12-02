@@ -366,6 +366,12 @@ public sealed class MeshRenderSystem : RenderSystemBase
 
             foreach (var contents in renderData.usableInstanceList.Contents)
             {
+                //Can happen due to disabling an entity along the way
+                if(contents.instanceInfos.Length == 0)
+                {
+                    continue;
+                }
+
                 renderState.ClearStorageBuffers();
                 renderState.instanceTransforms?.Clear();
 
@@ -393,7 +399,7 @@ public sealed class MeshRenderSystem : RenderSystemBase
                     continue;
                 }
 
-                contents.instanceInfos.Contents[0].mesh.SetActive(ref renderState, contents.instanceInfos.Contents[0].submeshIndex);
+                instanceData.mesh.SetActive(ref renderState, instanceData.submeshIndex);
 
                 if (contents.instanceCount > 1)
                 {

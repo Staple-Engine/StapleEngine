@@ -174,7 +174,6 @@ public partial class CombinedMeshAsset : IStapleAsset
                 Colors4Internal = colors4,
                 indexFormat = maxValue >= ushort.MaxValue ? MeshIndexFormat.UInt32 : MeshIndexFormat.UInt16,
                 meshTopology = meshTopology,
-                bounds = AABB.CreateFromPoints(vertices.AsSpan()),
             };
         }
     }

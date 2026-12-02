@@ -651,20 +651,21 @@ public partial class World
 
                 EmitWorldChangedEvent(false);
             }
-            else
+
+            if(updatedComponents.Count > 0)
             {
-                foreach(var c in updatedComponents)
+                foreach (var c in updatedComponents)
                 {
-                    if(!(c?.Entity.IsValid ?? false))
+                    if (!(c?.Entity.IsValid ?? false))
                     {
                         continue;
                     }
 
                     EmitChangedComponentEvent(c);
                 }
-            }
 
-            updatedComponents.Clear();
+                updatedComponents.Clear();
+            }
         }
     }
 

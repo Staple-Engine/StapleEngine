@@ -1,4 +1,5 @@
 ﻿using Staple.Internal;
+using System.Collections.Generic;
 using System.IO;
 
 namespace Staple.Editor;
@@ -6,6 +7,8 @@ namespace Staple.Editor;
 internal class CombineMeshesWindow : EditorWindow
 {
     private Transform targetContainer;
+    private bool removeRenderers;
+    private bool destroyEmptyEntities;
 
     [MenuItem("Tools/Mesh Combiner")]
     public static void ShowThis()
@@ -23,6 +26,10 @@ internal class CombineMeshesWindow : EditorWindow
     public override void OnGUI()
     {
         targetContainer = (Transform)EditorGUI.ComponentField("Mesh Container", typeof(Transform), targetContainer, "CombineMeshesWindow.Container");
+
+        removeRenderers = EditorGUI.Toggle("Remove mesh renderers after baking", "CombineMeshWindow.RemoveRenderers", removeRenderers);
+
+        destroyEmptyEntities = EditorGUI.Toggle("Destroy empty entities after renderers are removed", "CombineMeshWindow.DestroyEmpty", destroyEmptyEntities);
 
         EditorGUI.Disabled(!(targetContainer?.Entity.IsValid ?? false),
             () =>
@@ -63,7 +70,58 @@ internal class CombineMeshesWindow : EditorWindow
                                     return;
                                 }
 
-                                if (!StapleEditor.SaveAsset(result[0], serialized))
+                                if (StapleEditor.SaveAsset(result[0], serialized))
+                                {
+                                    var renderers = new List<MeshRenderer>(targetContainer.Entity.GetComponentsInChildren<MeshRenderer>(true));
+
+                                    if (!removeRenderers)
+                                    {
+                                        return;
+                                    }
+
+                                    if (destroyEmptyEntities)
+                                    {
+                                        bool Any()
+                                        {
+                                            var any = false;
+
+                                            for(var i = renderers.Count - 1; i >= 0; i--)
+                                            {
+                                                var renderer = renderers[i];
+                                                var counter = 0;
+
+                                                renderer.Entity.IterateComponents((c) =>
+                                                {
+                                                    counter++;
+                                                });
+
+                                                renderer.Entity.RemoveComponent<MeshRenderer>();
+
+                                                if (counter <= 2 && renderer.Transform != null && renderer.Transform.ChildCount == 0)
+                                                {
+                                                    renderer.Entity.Destroy();
+
+                                                    renderers.RemoveAt(i);
+
+                                                    any = true;
+                                                }
+                                            }
+
+                                            return any;
+                                        }
+
+                                        //Do several iterations 
+                                        while (Any()) ;
+                                    }
+                                    else
+                                    {
+                                        foreach (var renderer in renderers)
+                                        {
+                                            renderer.Entity.RemoveComponent<MeshRenderer>();
+                                        }
+                                    }
+                                }
+                                else
                                 {
                                     EditorUtils.ShowMessageBox("Failed to save the mesh data", "Error", null);
                                 }

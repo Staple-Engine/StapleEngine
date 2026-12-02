@@ -203,6 +203,8 @@ public static class MeshUtilities
 
                 var mesh = entry.ToMesh();
 
+                mesh.UpdateBounds();
+
                 outValue.combinedMeshes.Add(mesh);
                 outValue.combinedMaterials.Add(material);
             }
@@ -457,8 +459,6 @@ public static class MeshUtilities
 
             subRenderer.mesh = data.combinedMeshes[i];
             subRenderer.materials = [data.combinedMaterials[i]];
-
-            child.HierarchyVisibility = EntityHierarchyVisibility.HideAndDontSave;
         }
 
         return true;
