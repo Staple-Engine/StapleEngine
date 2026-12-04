@@ -20,6 +20,8 @@ internal class MaterialResource
 
     public Dictionary<StringID, MaterialResourceParameter> instanceParameters = [];
 
+    public ExpandableContainer<MaterialResourceParameter> parameterArray = new(false);
+
     public GuidHasher Guid = new();
 
     public bool Disposed => shader?.Disposed ?? true;
@@ -46,9 +48,12 @@ internal class MaterialResource
             outValue.fragmentTextureBindings.Add(pair.Key, pair.Value);
         }
 
-        foreach (var parameter in parameters)
+        foreach (var parameter in parameterArray.Contents)
         {
-            outValue.parameters.Add(parameter.Key, parameter.Value.Clone());
+            var p = parameter.Clone();
+
+            outValue.parameters.Add(parameter.key, p);
+            outValue.parameterArray.Add(p);
         }
 
         foreach (var parameter in instanceParameters)
@@ -72,13 +77,17 @@ internal class MaterialResource
             }
             else
             {
-                parameters.AddOrSetKey(name, new MaterialResourceParameter()
+                parameter = new MaterialResourceParameter()
                 {
+                    key = name,
                     name = name,
                     type = MaterialParameterType.Color,
                     colorValue = value,
                     shaderHandle = shader.GetUniformHandle(name, shaderVariantKey),
-                });
+                };
+
+                parameters.AddOrSetKey(name, parameter);
+                parameterArray.Add(parameter);
             }
         }
         else
@@ -94,6 +103,7 @@ internal class MaterialResource
             {
                 instanceParameters.AddOrSetKey(name, new MaterialResourceParameter()
                 {
+                    key = name,
                     name = name,
                     type = MaterialParameterType.Color,
                     colorValue = value,
@@ -120,6 +130,7 @@ internal class MaterialResource
             {
                 parameter = new MaterialResourceParameter()
                 {
+                    key = name,
                     name = name,
                     type = MaterialParameterType.Int,
                     intValue = value,
@@ -127,6 +138,7 @@ internal class MaterialResource
                 };
 
                 parameters.AddOrSetKey(name, parameter);
+                parameterArray.Add(parameter);
             }
 
             if (parameter.shaderHandle.Variant == null)
@@ -156,6 +168,7 @@ internal class MaterialResource
             {
                 instanceParameters.AddOrSetKey(name, new MaterialResourceParameter()
                 {
+                    key = name,
                     name = name,
                     type = MaterialParameterType.Int,
                     intValue = value,
@@ -182,6 +195,7 @@ internal class MaterialResource
             {
                 parameter = new MaterialResourceParameter()
                 {
+                    key = name,
                     name = name,
                     type = MaterialParameterType.Float,
                     floatValue = value,
@@ -189,6 +203,7 @@ internal class MaterialResource
                 };
 
                 parameters.AddOrSetKey(name, parameter);
+                parameterArray.Add(parameter);
             }
 
             if (parameter.shaderHandle.Variant == null)
@@ -218,6 +233,7 @@ internal class MaterialResource
             {
                 instanceParameters.AddOrSetKey(name, new MaterialResourceParameter()
                 {
+                    key = name,
                     name = name,
                     type = MaterialParameterType.Float,
                     floatValue = value,
@@ -239,13 +255,17 @@ internal class MaterialResource
             }
             else
             {
-                parameters.AddOrSetKey(name, new MaterialResourceParameter()
+                parameter = new MaterialResourceParameter()
                 {
+                    key = name,
                     name = name,
                     type = MaterialParameterType.Vector2,
                     vector2Value = value,
                     shaderHandle = shader.GetUniformHandle(name, shaderVariantKey),
-                });
+                };
+
+                parameters.AddOrSetKey(name, parameter);
+                parameterArray.Add(parameter);
             }
         }
         else
@@ -261,6 +281,7 @@ internal class MaterialResource
             {
                 instanceParameters.AddOrSetKey(name, new MaterialResourceParameter()
                 {
+                    key = name,
                     name = name,
                     type = MaterialParameterType.Vector2,
                     vector2Value = value,
@@ -282,13 +303,17 @@ internal class MaterialResource
             }
             else
             {
-                parameters.AddOrSetKey(name, new MaterialResourceParameter()
+                parameter = new MaterialResourceParameter()
                 {
+                    key = name,
                     name = name,
                     type = MaterialParameterType.Vector3,
                     vector3Value = value,
                     shaderHandle = shader.GetUniformHandle(name, shaderVariantKey),
-                });
+                };
+
+                parameters.AddOrSetKey(name, parameter);
+                parameterArray.Add(parameter);
             }
         }
         else
@@ -304,6 +329,7 @@ internal class MaterialResource
             {
                 instanceParameters.AddOrSetKey(name, new MaterialResourceParameter()
                 {
+                    key = name,
                     name = name,
                     type = MaterialParameterType.Vector3,
                     vector3Value = value,
@@ -330,13 +356,17 @@ internal class MaterialResource
             }
             else
             {
-                parameters.AddOrSetKey(name, new MaterialResourceParameter()
+                parameter = new MaterialResourceParameter()
                 {
+                    key = name,
                     name = name,
                     type = MaterialParameterType.Vector4,
                     vector4Value = value,
                     shaderHandle = shader.GetUniformHandle(name, shaderVariantKey),
-                });
+                };
+
+                parameters.AddOrSetKey(name, parameter);
+                parameterArray.Add(parameter);
             }
         }
         else
@@ -352,6 +382,7 @@ internal class MaterialResource
             {
                 instanceParameters.AddOrSetKey(name, new MaterialResourceParameter()
                 {
+                    key = name,
                     name = name,
                     type = MaterialParameterType.Vector4,
                     vector4Value = value,
@@ -400,6 +431,7 @@ internal class MaterialResource
 
             parameter = new MaterialResourceParameter()
             {
+                key = name,
                 name = name,
                 type = MaterialParameterType.Texture,
                 textureValue = value,
@@ -408,6 +440,7 @@ internal class MaterialResource
             };
 
             parameters.AddOrSetKey(name, parameter);
+            parameterArray.Add(parameter);
         }
 
         if (parameter.shaderHandle.Variant == null)
@@ -439,13 +472,17 @@ internal class MaterialResource
             }
             else
             {
-                parameters.AddOrSetKey(name, new MaterialResourceParameter()
+                parameter = new MaterialResourceParameter()
                 {
+                    key = name,
                     name = name,
                     type = MaterialParameterType.Matrix3x3,
                     matrix3x3Value = value,
                     shaderHandle = shader.GetUniformHandle(name, shaderVariantKey),
-                });
+                };
+
+                parameters.AddOrSetKey(name, parameter);
+                parameterArray.Add(parameter);
             }
         }
         else
@@ -461,6 +498,7 @@ internal class MaterialResource
             {
                 instanceParameters.AddOrSetKey(name, new MaterialResourceParameter()
                 {
+                    key = name,
                     name = name,
                     type = MaterialParameterType.Matrix3x3,
                     matrix3x3Value = value,
@@ -482,13 +520,17 @@ internal class MaterialResource
             }
             else
             {
-                parameters.AddOrSetKey(name, new MaterialResourceParameter()
+                parameter = new MaterialResourceParameter()
                 {
+                    key = name,
                     name = name,
                     type = MaterialParameterType.Matrix4x4,
                     matrix4x4Value = value,
                     shaderHandle = shader.GetUniformHandle(name, shaderVariantKey),
-                });
+                };
+
+                parameters.AddOrSetKey(name, parameter);
+                parameterArray.Add(parameter);
             }
         }
         else
@@ -504,6 +546,7 @@ internal class MaterialResource
             {
                 instanceParameters.AddOrSetKey(name, new MaterialResourceParameter()
                 {
+                    key = name,
                     name = name,
                     type = MaterialParameterType.Matrix4x4,
                     matrix4x4Value = value,

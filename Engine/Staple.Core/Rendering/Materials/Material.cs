@@ -349,8 +349,8 @@ public sealed class Material : IGuidAsset
             fragmentSamplers[binding] = p.textureValue;
         }
 
-        (materialResource.vertexSamplers, materialResource.fragmentSamplers, materialResource.parameters) =
-            (vertexSamplers, fragmentSamplers, parameters);
+        (materialResource.vertexSamplers, materialResource.fragmentSamplers) =
+            (vertexSamplers, fragmentSamplers);
     }
 
     private void UpdateVariantKey()
@@ -398,9 +398,9 @@ public sealed class Material : IGuidAsset
 
             UpdateTextureBindingData();
 
-            foreach(var parameter in materialResource.parameters)
+            foreach(var parameter in materialResource.parameterArray.Contents)
             {
-                parameter.Value.shaderHandle = materialResource.shader.GetUniformHandle(parameter.Key, ShaderVariantKey);
+                parameter.shaderHandle = materialResource.shader.GetUniformHandle(parameter.key, ShaderVariantKey);
             }
 
             break;
@@ -658,7 +658,7 @@ public sealed class Material : IGuidAsset
         }
 
         var (shader, parameters, vertexTextureBindings, fragmentTextureBindings, vertexSamplers, fragmentSamplers) =
-            (materialResource.shader, materialResource.parameters, materialResource.vertexTextureBindings, materialResource.fragmentTextureBindings,
+            (materialResource.shader, materialResource.parameterArray, materialResource.vertexTextureBindings, materialResource.fragmentTextureBindings,
             materialResource.vertexSamplers, materialResource.fragmentSamplers);
 
         state.shader = shader;
@@ -672,7 +672,7 @@ public sealed class Material : IGuidAsset
         state.renderQueue = RenderQueue;
         state.renderQueueIndex = RenderQueueIndex;
 
-        foreach (var (key, parameter) in parameters)
+        foreach (var parameter in parameters.Contents)
         {
             if(!parameter.shaderHandle.IsValid)
             {
@@ -688,12 +688,12 @@ public sealed class Material : IGuidAsset
                         continue;
                     }
 
-                    if (vertexTextureBindings.TryGetValue(key, out var binding))
+                    if (vertexTextureBindings.TryGetValue(parameter.key, out var binding))
                     {
                         vertexSamplers[binding] = parameter.textureValue;
                     }
 
-                    if (fragmentTextureBindings.TryGetValue(key, out binding))
+                    if (fragmentTextureBindings.TryGetValue(parameter.key, out binding))
                     {
                         fragmentSamplers[binding] = parameter.textureValue;
                     }

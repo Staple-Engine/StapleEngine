@@ -96,11 +96,14 @@ internal class MaterialEditor : AssetEditor
                 }
                 else
                 {
-                    instance.materialResource.parameters.Add(name, new()
+                    p = new()
                     {
                         type = parameter.type,
                         textureWrapValue = parameter.textureWrapValue,
-                    });
+                    };
+
+                    instance.materialResource.parameters.Add(name, p);
+                    instance.materialResource.parameterArray.Add(p);
                 }
 
                 break;
@@ -549,6 +552,7 @@ internal class MaterialEditor : AssetEditor
                                 (materialInstance) =>
                                 {
                                     materialInstance?.materialResource?.parameters.Clear();
+                                    materialInstance?.materialResource?.parameterArray.Clear();
                                     materialInstance?.materialResource?.shader = s;
 
                                     foreach (var uniform in s.shaderResource.metadata.uniforms)

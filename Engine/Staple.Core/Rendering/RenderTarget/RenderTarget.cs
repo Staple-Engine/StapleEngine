@@ -21,6 +21,8 @@ public sealed class RenderTarget
 
     public int ColorTextureCount => colorTextures.Count;
 
+    public Texture DepthTexture => (depthTexture?.Disposed ?? true) ? null : depthTexture;
+
     public bool Disposed { get; private set; } = false;
 
     private RenderTarget(int width, int height, TextureFlags flags, List<Texture> colorTextures, Texture depthTexture)

@@ -82,8 +82,15 @@ public sealed class LightSystem
     /// <returns>Whether we gathered data or not</returns>
     internal void GatherVisibleLights(FrustumCuller frustum, Vector3 cameraPosition, LayerMask layerMask, ref VertexBuffer lightBuffer)
     {
+        if (emptyBuffer?.Disposed ?? true)
+        {
+            emptyBuffer = VertexBuffer.Create([new Vector4(0, 1, 1, 1), new(0, 1, 1, 1)], lightBufferLayout.Value, RenderBufferFlags.GraphicsRead);
+        }
+
         if (!Enabled)
         {
+            lightBuffer = emptyBuffer;
+
             return;
         }
 
@@ -201,11 +208,6 @@ public sealed class LightSystem
         {
             lightBuffer.Update(lightData.Contents);
         }
-
-        if(emptyBuffer?.Disposed ?? true)
-        {
-            emptyBuffer = VertexBuffer.Create([new Vector4(0, 1, 1, 1)], lightBufferLayout.Value, RenderBufferFlags.GraphicsRead);
-        }
     }
 
     /// <summary>
@@ -218,6 +220,8 @@ public sealed class LightSystem
     {
         if (!Enabled)
         {
+            state.ApplyStorageBufferIfNeeded("StapleLightData", emptyBuffer);
+
             return false;
         }
 

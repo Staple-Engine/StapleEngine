@@ -65,6 +65,7 @@ internal partial class ShaderResource
         public Dictionary<StringID, int> vertexTextureBindings = [];
         public Dictionary<StringID, int> fragmentTextureBindings = [];
         public readonly Dictionary<StringID, ShaderUniformInfo> uniforms = [];
+        public readonly Dictionary<StringID, (ulong, ulong)> uniformHashes = [];
         public int entityTransformsBufferBinding = -1;
         public int entityTransformIDsBufferBinding = -1;
 
@@ -126,16 +127,28 @@ internal partial class ShaderResource
 
         internal void SetValue<T>(StringID name, T value) where T : unmanaged
         {
-            if (!TryGetUniformData(name, out var vertexData, out var fragmentData))
-            {
-                return;
-            }
-
-            var size = Marshal.SizeOf<T>();
-
             unsafe
             {
+                var size = Marshal.SizeOf<T>();
+
                 var source = new Span<byte>(&value, size);
+
+                var hash = SDLGPURendererBackend.UniformDataHash(source);
+
+                if (uniformHashes.TryGetValue(name, out var hashes))
+                {
+                    if(hashes.Item1 == hash && hashes.Item2 == hash)
+                    {
+                        return;
+                    }
+                }
+
+                uniformHashes.AddOrSetKey(name, (hash, hash));
+
+                if (!TryGetUniformData(name, out var vertexData, out var fragmentData))
+                {
+                    return;
+                }
 
                 SetValueInternal(source, vertexData, fragmentData);
             }
@@ -143,11 +156,6 @@ internal partial class ShaderResource
 
         internal void SetValue<T>(StringID name, ReadOnlySpan<T> value) where T : unmanaged
         {
-            if (!TryGetUniformData(name, out var vertexData, out var fragmentData))
-            {
-                return;
-            }
-
             unsafe
             {
                 fixed (void* ptr = value)
@@ -155,6 +163,23 @@ internal partial class ShaderResource
                     var size = Marshal.SizeOf<T>() * value.Length;
 
                     var source = new Span<byte>(ptr, size);
+
+                    var hash = SDLGPURendererBackend.UniformDataHash(source);
+
+                    if (uniformHashes.TryGetValue(name, out var hashes))
+                    {
+                        if (hashes.Item1 == hash && hashes.Item2 == hash)
+                        {
+                            return;
+                        }
+                    }
+
+                    uniformHashes.AddOrSetKey(name, (hash, hash));
+
+                    if (!TryGetUniformData(name, out var vertexData, out var fragmentData))
+                    {
+                        return;
+                    }
 
                     SetValueInternal(source, vertexData, fragmentData);
                 }

@@ -1876,12 +1876,18 @@ internal class ResourceManager : IWorldChangeReceiver
                 {
                     case MaterialParameterType.TextureWrap:
 
-                        material.materialResource.parameters.Add(parameter.Key, new()
                         {
-                            name = parameter.Key,
-                            type = MaterialParameterType.TextureWrap,
-                            textureWrapValue = parameter.Value.textureWrapValue,
-                        });
+                            var p = new MaterialResourceParameter()
+                            {
+                                key = parameter.Key,
+                                name = parameter.Key,
+                                type = MaterialParameterType.TextureWrap,
+                                textureWrapValue = parameter.Value.textureWrapValue,
+                            };
+
+                            material.materialResource.parameters.Add(parameter.Key, p);
+                            material.materialResource.parameterArray.Add(p);
+                        }
 
                         break;
 
@@ -3504,12 +3510,18 @@ internal class ResourceManager : IWorldChangeReceiver
                     {
                         case MaterialParameterType.TextureWrap:
 
-                            material.materialResource.parameters.Add(parameter.Key, new()
                             {
-                                name = parameter.Key,
-                                type = MaterialParameterType.TextureWrap,
-                                textureWrapValue = parameter.Value.textureWrapValue,
-                            });
+                                var p = new MaterialResourceParameter()
+                                {
+                                    key = parameter.Key,
+                                    name = parameter.Key,
+                                    type = MaterialParameterType.TextureWrap,
+                                    textureWrapValue = parameter.Value.textureWrapValue,
+                                };
+
+                                material.materialResource.parameters.Add(parameter.Key, p);
+                                material.materialResource.parameterArray.Add(p);
+                            }
 
                             break;
 

@@ -1228,7 +1228,7 @@ internal unsafe partial class SDLGPURendererBackend : IRendererBackend, IWorldCh
         Array.Clear(lastFragmentShaderUniformHashes);
     }
 
-    private static ulong UniformDataHash(Span<byte> data)
+    internal static ulong UniformDataHash(Span<byte> data)
     {
         return xxHash64.ComputeHash(data, data.Length);
     }

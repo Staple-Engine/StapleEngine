@@ -18,6 +18,7 @@ internal class MaterialResourceParameter
     public Matrix4x4 matrix4x4Value = Matrix4x4.Identity;
     public TextureWrap textureWrapValue;
     public bool hasTexture;
+    public StringID key;
 
     public MaterialResourceParameter Clone()
     {
@@ -37,6 +38,7 @@ internal class MaterialResourceParameter
             matrix4x4Value = matrix4x4Value,
             textureWrapValue = textureWrapValue,
             hasTexture = hasTexture,
+            key = key,
         };
     }
 
