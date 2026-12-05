@@ -33,6 +33,7 @@
 	</Reference>
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="EditorForceSelectionFlags.cs" />
     <Compile Include="EditorState.cs" />
     <Compile Include="Editors\Assets\AssemblyDefinitionEditor.cs" />
     <Compile Include="Editors\Assets\InputActionsEditor.cs" />

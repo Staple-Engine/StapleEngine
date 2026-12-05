@@ -63,7 +63,7 @@ public partial class CombinedMeshAsset : IStapleAsset
         public MeshTopology meshTopology;
         public string materialGuid;
 
-        [NonSerialized]
+        [StapleNonSerialized]
         public MeshAssetComponent Components
         {
             get

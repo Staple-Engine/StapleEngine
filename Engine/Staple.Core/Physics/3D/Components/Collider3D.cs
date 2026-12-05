@@ -3,15 +3,20 @@
 namespace Staple;
 
 [AbstractComponent]
-public class Collider3D : Component
+public partial class Collider3D : VersionableComponent
 {
     /// <summary>
     /// The position of the collider in local space
     /// </summary>
-    public Vector3 position;
+    public partial Vector3 position { get; set; }
 
     /// <summary>
     /// The rotation of the collider in local space
     /// </summary>
-    public Quaternion rotation = Quaternion.Identity;
+    public partial Quaternion rotation { get; set; }
+
+    public Collider3D()
+    {
+        rotation = Quaternion.Identity;
+    }
 }

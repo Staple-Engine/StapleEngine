@@ -689,9 +689,33 @@ public sealed class Physics3D : ISubsystem
 
                 using var profiler = new PerformanceProfiler(PerformanceProfilerType.Physics);
 
-                var rigidBody = (RigidBody3D)component;
+                RecreateBody(component.Entity);
+            });
 
-                rigidBody.body = CreateBody(component.Entity, world);
+        World.AddComponentAddedCallback(typeof(Character3D),
+            (World world, Component component) =>
+            {
+                if (!Platform.IsPlaying)
+                {
+                    return;
+                }
+
+                using var profiler = new PerformanceProfiler(PerformanceProfilerType.Physics);
+
+                RecreateBody(component.Entity);
+            });
+
+        World.AddComponentAddedCallback(typeof(Collider3D),
+            (World world, Component component) =>
+            {
+                if (!Platform.IsPlaying)
+                {
+                    return;
+                }
+
+                using var profiler = new PerformanceProfiler(PerformanceProfilerType.Physics);
+
+                RecreateBody(component.Entity);
             });
 
         World.AddComponentChangedCallback(typeof(RigidBody3D),
@@ -707,7 +731,7 @@ public sealed class Physics3D : ISubsystem
                 RecreateBody(component.Entity);
             });
 
-        World.AddComponentAddedCallback(typeof(Character3D),
+        World.AddComponentChangedCallback(typeof(Character3D),
             (World world, Component component) =>
             {
                 if (!Platform.IsPlaying)
@@ -717,12 +741,10 @@ public sealed class Physics3D : ISubsystem
 
                 using var profiler = new PerformanceProfiler(PerformanceProfilerType.Physics);
 
-                var character = (Character3D)component;
-
-                character.body = CreateBody(component.Entity, world);
+                RecreateBody(component.Entity);
             });
 
-        World.AddComponentChangedCallback(typeof(Character3D),
+        World.AddComponentChangedCallback(typeof(Collider3D),
             (World world, Component component) =>
             {
                 if (!Platform.IsPlaying)
@@ -767,6 +789,19 @@ public sealed class Physics3D : ISubsystem
                 DestroyBody(character.body);
 
                 character.body = null;
+            });
+
+        World.AddComponentRemovedCallback(typeof(Collider3D),
+            (World world, Component component) =>
+            {
+                if (!Platform.IsPlaying)
+                {
+                    return;
+                }
+
+                using var profiler = new PerformanceProfiler(PerformanceProfilerType.Physics);
+
+                RecreateBody(component.Entity);
             });
 
         Impl.Startup();

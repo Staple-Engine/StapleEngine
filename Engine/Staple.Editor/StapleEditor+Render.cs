@@ -126,93 +126,98 @@ internal partial class StapleEditor
         if (selectedEntity.IsValid &&
             selectedEntity.TryGetComponent<Transform>(out var selectedTransform))
         {
-            ImGuizmo.Enable(true);
+            var enable = !forceSelectionFlags.HasFlag(EditorForceSelectionFlags.HideTransformHandles);
 
-            unsafe
+            ImGuizmo.Enable(enable);
+
+            if(enable)
             {
-                float* snap = null;
-                float* localBound = null;
-                float[] snaps = [1, 1, 1];
-
-                if (Input.GetKey(KeyCode.LeftShift))
+                unsafe
                 {
-                    snap = (float*)Unsafe.AsPointer(ref snaps[0]);
-                }
+                    float* snap = null;
+                    float* localBound = null;
+                    float[] snaps = [1, 1, 1];
 
-                var matrix = Matrix4x4.TRS(selectedTransform.Position, selectedTransform.Scale, selectedTransform.Rotation);
-                var delta = Matrix4x4.Identity;
-
-                if (ImGuizmo.Manipulate(ref view.M11, ref projection.M11, transformOperation, transformMode, ref matrix.M11,
-                    ref delta.M11, snap, localBound, snap))
-                {
-                    Matrix4x4.Invert(selectedTransform.Parent?.Matrix ?? Matrix4x4.Identity, out var invParent);
-
-                    var local = matrix * invParent;
-
-                    if (Matrix4x4.Decompose(local, out var scale, out var rotation, out var position))
+                    if (Input.GetKey(KeyCode.LeftShift))
                     {
-                        switch (transformOperation)
+                        snap = (float*)Unsafe.AsPointer(ref snaps[0]);
+                    }
+
+                    var matrix = Matrix4x4.TRS(selectedTransform.Position, selectedTransform.Scale, selectedTransform.Rotation);
+                    var delta = Matrix4x4.Identity;
+
+                    if (ImGuizmo.Manipulate(ref view.M11, ref projection.M11, transformOperation, transformMode, ref matrix.M11,
+                        ref delta.M11, snap, localBound, snap))
+                    {
+                        Matrix4x4.Invert(selectedTransform.Parent?.Matrix ?? Matrix4x4.Identity, out var invParent);
+
+                        var local = matrix * invParent;
+
+                        if (Matrix4x4.Decompose(local, out var scale, out var rotation, out var position))
                         {
-                            case ImGuizmoOperation.Rotate:
+                            switch (transformOperation)
+                            {
+                                case ImGuizmoOperation.Rotate:
 
-                                selectedTransform.LocalRotation = rotation;
+                                    selectedTransform.LocalRotation = rotation;
 
-                                break;
+                                    break;
 
-                            case ImGuizmoOperation.Translate:
+                                case ImGuizmoOperation.Translate:
 
-                                selectedTransform.LocalPosition = position;
+                                    selectedTransform.LocalPosition = position;
 
-                                break;
+                                    break;
 
-                            case ImGuizmoOperation.Scale:
+                                case ImGuizmoOperation.Scale:
 
-                                selectedTransform.LocalScale = scale;
+                                    selectedTransform.LocalScale = scale;
 
-                                break;
+                                    break;
+                            }
                         }
                     }
                 }
-            }
 
-            if (ImGuizmo.IsUsing())
-            {
-                if (!transforming)
+                if (ImGuizmo.IsUsing())
                 {
-                    transforming = true;
+                    if (!transforming)
+                    {
+                        transforming = true;
 
-                    transformPosition = selectedTransform.LocalPosition;
-                    transformRotation = selectedTransform.LocalRotation;
-                    transformScale = selectedTransform.LocalScale;
+                        transformPosition = selectedTransform.LocalPosition;
+                        transformRotation = selectedTransform.LocalRotation;
+                        transformScale = selectedTransform.LocalScale;
+                    }
                 }
-            }
-            else if (transforming)
-            {
-                transforming = false;
+                else if (transforming)
+                {
+                    transforming = false;
 
-                var t = selectedTransform;
+                    var t = selectedTransform;
 
-                var currentPosition = selectedTransform.LocalPosition;
-                var currentRotation = selectedTransform.LocalRotation;
-                var currentScale = selectedTransform.LocalScale;
+                    var currentPosition = selectedTransform.LocalPosition;
+                    var currentRotation = selectedTransform.LocalRotation;
+                    var currentScale = selectedTransform.LocalScale;
 
-                var oldPosition = transformPosition;
-                var oldRotation = transformRotation;
-                var oldScale = transformScale;
+                    var oldPosition = transformPosition;
+                    var oldRotation = transformRotation;
+                    var oldScale = transformScale;
 
-                undoStack.AddItem("Transform",
-                    () =>
-                    {
-                        t.LocalPosition = currentPosition;
-                        t.LocalRotation = currentRotation;
-                        t.LocalScale = currentScale;
-                    },
-                    () =>
-                    {
-                        t.LocalPosition = oldPosition;
-                        t.LocalRotation = oldRotation;
-                        t.LocalScale = oldScale;
-                    });
+                    undoStack.AddItem("Transform",
+                        () =>
+                        {
+                            t.LocalPosition = currentPosition;
+                            t.LocalRotation = currentRotation;
+                            t.LocalScale = currentScale;
+                        },
+                        () =>
+                        {
+                            t.LocalPosition = oldPosition;
+                            t.LocalRotation = oldRotation;
+                            t.LocalScale = oldScale;
+                        });
+                }
             }
         }
         else
@@ -404,7 +409,7 @@ internal partial class StapleEditor
                     }
                 }
 
-                if (hasGizmos)
+                if (hasGizmos && !forceSelectionFlags.HasFlag(EditorForceSelectionFlags.HideGizmos))
                 {
                     var counter = 0;
 

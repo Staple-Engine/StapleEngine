@@ -145,7 +145,9 @@ public class Editor
 
             foreach (var field in fields)
             {
-                if (field.GetCustomAttribute<HideInInspectorAttribute>() != null || field.GetCustomAttribute<NonSerializedAttribute>() != null)
+                if (field.GetCustomAttribute<HideInInspectorAttribute>() != null ||
+                    field.GetCustomAttribute<NonSerializedAttribute>() != null ||
+                    field.GetCustomAttribute<StapleNonSerializedAttribute>() != null)
                 {
                     continue;
                 }
@@ -204,6 +206,7 @@ public class Editor
                     !property.CanWrite ||
                     property.GetCustomAttribute<HideInInspectorAttribute>() != null ||
                     property.GetCustomAttribute<NonSerializedAttribute>() != null ||
+                    property.GetCustomAttribute<StapleNonSerializedAttribute>() != null ||
                     property.GetMethod == null ||
                     (!property.GetMethod.IsPublic && !hasSerializeFieldAttribute) ||
                     property.SetMethod == null ||

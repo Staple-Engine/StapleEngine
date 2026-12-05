@@ -26,8 +26,8 @@ internal sealed class StapleSerializerFieldContext(object instance, object conte
         {
             if (fieldInfo != null)
             {
-                if (fieldInfo.GetCustomAttribute<Staple.NonSerializedAttribute>() != null ||
-                    fieldInfo.GetCustomAttribute<System.NonSerializedAttribute>() != null)
+                if (fieldInfo.GetCustomAttribute<StapleNonSerializedAttribute>() != null ||
+                    fieldInfo.GetCustomAttribute<NonSerializedAttribute>() != null)
                 {
                     return false;
                 }
@@ -48,8 +48,8 @@ internal sealed class StapleSerializerFieldContext(object instance, object conte
             {
                 var hasSerializeField = propertyInfo.GetCustomAttribute<SerializeFieldAttribute>() != null;
 
-                if (propertyInfo.GetCustomAttribute<Staple.NonSerializedAttribute>() != null ||
-                    propertyInfo.GetCustomAttribute<System.NonSerializedAttribute>() != null ||
+                if (propertyInfo.GetCustomAttribute<StapleNonSerializedAttribute>() != null ||
+                    propertyInfo.GetCustomAttribute<NonSerializedAttribute>() != null ||
                     !propertyInfo.CanRead ||
                     !propertyInfo.CanWrite ||
                     propertyInfo.GetIndexParameters().Length != 0 ||

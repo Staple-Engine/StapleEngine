@@ -485,6 +485,9 @@ internal partial class StapleEditor
     internal Entity draggedEntity;
 
     internal Entity dropTargetEntity;
+
+    internal EditorForceSelectionFlags forceSelectionFlags;
+
     #endregion
 
     #region Project
@@ -1899,8 +1902,14 @@ internal partial class StapleEditor
         window.onFinish = onFinish;
     }
 
-    private void SetSelectedEntity(Entity entity)
+    internal void SetSelectedEntity(Entity entity)
     {
+        if(selectedEntity == entity ||
+            (forceSelectionFlags != EditorForceSelectionFlags.None && selectedEntity.IsValid))
+        {
+            return;
+        }
+
         selectedEntity = entity;
         selectedProjectNode = null;
         selectedProjectNodeData = null;

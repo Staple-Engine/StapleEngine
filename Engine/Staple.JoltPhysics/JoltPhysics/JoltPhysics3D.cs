@@ -942,7 +942,7 @@ public class JoltPhysics3D : IPhysics3D
         {
             any = true;
 
-            var extents = Vector3.Min(boxCollider.size * transform.Scale, Vector3.One * MinExtents);
+            var extents = Vector3.Max(boxCollider.size * transform.Scale, Vector3.One * MinExtents);
 
             compound.AddShape(boxCollider.position, boxCollider.rotation.SafeNormalize(), new BoxShapeSettings(extents / 2));
         }

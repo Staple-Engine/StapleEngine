@@ -1,17 +1,22 @@
 ﻿namespace Staple;
 
 /// <summary>
-/// Represnts a 3D capsule collider
+/// Represents a 3D capsule collider
 /// </summary>
-public sealed class CapsuleCollider3D : Collider3D
+public partial class CapsuleCollider3D : Collider3D
 {
     /// <summary>
     /// The height of the capsule
     /// </summary>
-    public float height = 1;
+    public partial float height { get; set; }
 
     /// <summary>
     /// The radius of the capsule
     /// </summary>
-    public float radius = 1;
+    public partial float radius { get; set; }
+
+    public CapsuleCollider3D()
+    {
+        height = radius = 1;
+    }
 }

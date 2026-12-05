@@ -108,7 +108,6 @@
 		<Compile Include="Attributes\HeaderAttribute.cs" />
 		<Compile Include="Attributes\MinAttribute.cs" />
 		<Compile Include="Attributes\MultilineAttribute.cs" />
-		<Compile Include="Attributes\NonSerializedAttribute.cs" />
 		<Compile Include="Attributes\OnAssetsReimportedAttribute.cs" />
 		<Compile Include="Attributes\PropertyAttribute.cs" />
 		<Compile Include="Attributes\RangeAttribute.cs" />
@@ -116,6 +115,7 @@
 		<Compile Include="Attributes\SerializeOptimizedAttribute.cs" />
 		<Compile Include="Attributes\SerializeFieldAttribute.cs" />
 		<Compile Include="Attributes\SerializeInEditorAttribute.cs" />
+		<Compile Include="Attributes\StapleNonSerializedAttribute.cs" />
 		<Compile Include="Attributes\TooltipAttribute.cs" />
 		<Compile Include="Audio\AudioClip.cs" />
 		<Compile Include="Audio\AudioClipResource.cs" />

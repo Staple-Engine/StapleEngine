@@ -57,6 +57,7 @@ public class SceneComponent
     [Key(1)]
     [JsonIgnore]
     [NonSerialized]
+    [StapleNonSerialized]
     public Dictionary<string, object> parameters = [];
 
     [IgnoreMember]

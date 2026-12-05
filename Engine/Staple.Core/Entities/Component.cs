@@ -19,9 +19,9 @@ public class Component
         }
     }
 
-    [NonSerialized]
+    [StapleNonSerialized]
     public Entity Entity { get; internal set; }
 
-    [NonSerialized]
+    [StapleNonSerialized]
     public Transform Transform { get; internal set; }
 }

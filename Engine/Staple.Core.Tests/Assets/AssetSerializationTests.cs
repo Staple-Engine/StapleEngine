@@ -79,7 +79,7 @@ internal class AssetSerializationTests
 
         internal int notSerialized = 0;
 
-        [Staple.NonSerialized]
+        [StapleNonSerialized]
         public int notSerialized2 = 0;
     }
 
@@ -157,7 +157,7 @@ internal class AssetSerializationTests
 
         public int invalidField { get; private set; } = 1;
 
-        [Staple.NonSerialized]
+        [StapleNonSerialized]
         public int dontSerializeField { get; set; } = 2;
 
         public void SetHiddenField(int value)

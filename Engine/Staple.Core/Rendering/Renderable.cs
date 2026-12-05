@@ -34,11 +34,13 @@ public partial class Renderable : VersionableComponent
     /// <summary>
     /// The world-space bounds
     /// </summary>
+    [StapleNonSerialized]
     public partial AABB bounds { get; set; }
 
     /// <summary>
     /// The local bounds
     /// </summary>
+    [StapleNonSerialized]
     public AABB localBounds { get; set; }
 
     /// <summary>

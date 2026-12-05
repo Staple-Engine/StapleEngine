@@ -2,7 +2,7 @@
 
 public class VersionableComponent : Component
 {
-    [NonSerialized]
+    [StapleNonSerialized]
     public ulong Version
     {
         get;

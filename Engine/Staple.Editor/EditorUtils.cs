@@ -373,6 +373,10 @@ public static class EditorUtils
         StapleEditor.instance.ShowMessageBox(message, yesTitle, noTitle, onYes, onNo);
     }
 
+    /// <summary>
+    /// Attempts to save an <see cref="IStapleAsset"/>
+    /// </summary>
+    /// <param name="asset">The asset</param>
     public static void SaveAsset(IStapleAsset asset)
     {
         if(asset == null ||
@@ -392,6 +396,13 @@ public static class EditorUtils
         StapleEditor.SaveAsset(entry.path, asset);
     }
 
+    /// <summary>
+    /// Attempts to get the cache path of an asset
+    /// </summary>
+    /// <param name="basePath">The base path where the project is</param>
+    /// <param name="path">The path we're handling</param>
+    /// <param name="platform">The platform to check the cache for</param>
+    /// <returns>The cache path, if any</returns>
     internal static string GetAssetCachePath(string basePath, string path, AppPlatform platform)
     {
         var cachePath = path.Replace("\\", "/");
@@ -435,6 +446,11 @@ public static class EditorUtils
         return Path.Combine(StapleEditor.instance.BasePath, "Cache", "Packages", assetPath);
     }
 
+    /// <summary>
+    /// Attempts to get the local path of an existing asset full file path
+    /// </summary>
+    /// <param name="path">The path</param>
+    /// <returns>The local path</returns>
     internal static string GetLocalPath(string path)
     {
         var cachePath = path.Replace("\\", "/");
@@ -490,5 +506,21 @@ public static class EditorUtils
             }
         },
         false);
+    }
+
+    public static void ForceSelection(Entity selection, EditorForceSelectionFlags flags)
+    {
+        var editor = StapleEditor.instance;
+
+        editor.SetSelectedEntity(selection);
+
+        editor.forceSelectionFlags = flags;
+    }
+
+    public static void ClearForcedSelection()
+    {
+        var editor = StapleEditor.instance;
+
+        editor.forceSelectionFlags = EditorForceSelectionFlags.None;
     }
 }
