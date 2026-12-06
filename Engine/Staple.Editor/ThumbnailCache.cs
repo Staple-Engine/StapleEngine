@@ -207,6 +207,8 @@ internal class ThumbnailCache
                         var meshRenderers = tempEntity.GetComponentsInChildren<MeshRenderer>();
                         var skinnedMeshRenderers = tempEntity.GetComponentsInChildren<SkinnedMeshRenderer>();
 
+                        tempEntity.Transform.LocalPosition = -mesh.Bounds.center;// / 2;
+
                         tempEntity.SetLayer((uint)LayerMask.NameToLayer(StapleEditor.RenderTargetLayerName), true);
 
                         var camera = new Camera()
@@ -220,16 +222,15 @@ internal class ThumbnailCache
                             cullingLayers = new(LayerMask.GetMask(StapleEditor.RenderTargetLayerName)),
                         };
 
-                        var offset = mesh.Bounds.center + mesh.Bounds.size * 0.75f;
-                        var direction = offset.Normalized;
-                        var position = direction * offset.Length() * 0.75f;
-                        var forward = -position.Normalized;
+                        var size = Math.Max(mesh.Bounds.size.X, mesh.Bounds.size.Y, mesh.Bounds.size.Z);
+                        var distance = size * 0.5f / Math.Tan(camera.fov * 0.5f * Math.Deg2Rad) * 2;
 
                         var cameraTransform = new Transform
                         {
-                            LocalPosition = position,
-                            LocalRotation = Quaternion.LookDirection(forward, Vector3.Up),
+                            LocalRotation = Quaternion.Euler(30, -30, 0),
                         };
+
+                        cameraTransform.Position -= cameraTransform.Forward * distance;
 
                         var overrideLights = LightSystem.OverrideLights;
                         var overrideAmbientColor = LightSystem.OverrideAmbientColor;
@@ -238,7 +239,7 @@ internal class ThumbnailCache
 
                         lightEntity.SetLayer((uint)LayerMask.NameToLayer(StapleEditor.RenderTargetLayerName), false);
 
-                        lightTransform.LocalRotation = Quaternion.Euler(30, -180, 0);
+                        lightTransform.LocalRotation = Quaternion.Euler(30, 0, 0);
 
                         light.type = LightType.Directional;
                         light.color = Color.White;
@@ -500,15 +501,14 @@ internal class ThumbnailCache
                             viewport = new(0, 0, ThumbnailSize / (float)Screen.Width, ThumbnailSize / (float)Screen.Height),
                         };
 
-                        var position = new Vector3(0.5f, 0.5f, -0.5f);
-
-                        var forward = -position.Normalized;
+                        var distance = 0.5f / Math.Tan(camera.fov * 0.5f * Math.Deg2Rad) + 0.35f;
 
                         var cameraTransform = new Transform
                         {
-                            LocalPosition = position,
-                            LocalRotation = Quaternion.LookDirection(forward, Vector3.Up),
+                            LocalRotation = Quaternion.Euler(30, -30, 0),
                         };
+
+                        cameraTransform.Position -= cameraTransform.Forward * distance;
 
                         var overrideLights = LightSystem.OverrideLights;
                         var overrideAmbientColor = LightSystem.OverrideAmbientColor;
@@ -1068,7 +1068,9 @@ internal class ThumbnailCache
     {
         var extension = Path.GetExtension(path);
 
-        if (extension.Length > 0 &&
+        if (string.IsNullOrEmpty(extension) ||
+            string.IsNullOrEmpty(path) ||
+            extension.Length > 0 &&
             (!AssetSerialization.TextureExtensions.Contains(extension[1..]) &&
             !AssetSerialization.MeshExtensions.Contains(extension[1..]) &&
             extension != $".{AssetSerialization.MaterialExtension}"))

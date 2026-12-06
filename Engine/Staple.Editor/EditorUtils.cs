@@ -508,8 +508,18 @@ public static class EditorUtils
         false);
     }
 
+    /// <summary>
+    /// Forces an entity to be selected, ignoring any selection changes
+    /// </summary>
+    /// <param name="selection">The selection</param>
+    /// <param name="flags">A set of flags for how this force selection should be handled</param>
     public static void ForceSelection(Entity selection, EditorForceSelectionFlags flags)
     {
+        if(!selection.IsValid)
+        {
+            return;
+        }
+
         var editor = StapleEditor.instance;
 
         editor.SetSelectedEntity(selection);
@@ -517,10 +527,31 @@ public static class EditorUtils
         editor.forceSelectionFlags = flags;
     }
 
+    /// <summary>
+    /// Clears any forced selection
+    /// </summary>
     public static void ClearForcedSelection()
     {
         var editor = StapleEditor.instance;
 
         editor.forceSelectionFlags = EditorForceSelectionFlags.None;
+    }
+
+    /// <summary>
+    /// Attempts to get a preview of an asset, if any.
+    /// </summary>
+    /// <param name="guid">The asset guid</param>
+    /// <returns>The preview, or null</returns>
+    /// <remarks>This will not instantly return a valid value as the preview texture might be in the process of being generated</remarks>
+    public static Texture GetAssetPreview(string guid)
+    {
+        var result = ThumbnailCache.GetThumbnail(guid);
+
+        if(result?.Disposed ?? true)
+        {
+            return null;
+        }
+
+        return result;
     }
 }

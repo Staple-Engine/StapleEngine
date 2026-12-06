@@ -585,7 +585,8 @@ public static class AssetDatabase
     /// <returns>The path or null</returns>
     public static string GetAssetPath(string guid)
     {
-        if(!database.assets.TryGetValue(guid, out var container) ||
+        if(string.IsNullOrEmpty(guid) ||
+            !database.assets.TryGetValue(guid, out var container) ||
             (container?.Count ?? 0) == 0)
         {
             return null;
@@ -606,7 +607,8 @@ public static class AssetDatabase
     {
         var assetsPrefix = "Assets/" + prefix;
 
-        if(!database.assets.TryGetValue(guid, out var container))
+        if(string.IsNullOrEmpty(guid) ||
+            !database.assets.TryGetValue(guid, out var container))
         {
             return null;
         }
