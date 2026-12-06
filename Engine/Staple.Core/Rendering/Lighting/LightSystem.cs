@@ -27,7 +27,49 @@ public sealed class LightSystem
     /// <summary>
     /// Enable or disable the light system
     /// </summary>
-    public static bool Enabled = true;
+    public static bool Enabled
+    {
+        get
+        {
+            if (Scene.Current?.lightSettings is SceneLightSettings settings && !settings.useGlobalLightSettings)
+            {
+                return settings.enableLighting;
+            }
+
+            return field;
+        }
+
+        set
+        {
+            field = value;
+        }
+    }
+
+    /// <summary>
+    /// The ambient light color
+    /// </summary>
+    public Color AmbientColor
+    {
+        get
+        {
+            if(OverrideAmbientColor != null)
+            {
+                return OverrideAmbientColor.Value;
+            }
+
+            if (Scene.Current?.lightSettings is SceneLightSettings settings && !settings.useGlobalLightSettings)
+            {
+                return settings.ambientLight;
+            }
+
+            return AppSettings.Active.ambientLight;
+        }
+    }
+
+    /// <summary>
+    /// All current lights
+    /// </summary>
+    public Span<Light> Lights => OverrideLights != null ? OverrideLights.AsSpan() : lightQuery.Contents;
 
     /// <summary>
     /// Override the lights used by the light system
@@ -38,11 +80,6 @@ public sealed class LightSystem
     /// Override the ambient color
     /// </summary>
     public static Color? OverrideAmbientColor = null;
-
-    /// <summary>
-    /// How fast the light transition should be
-    /// </summary>
-    public static float LightTransitionSpeed = 3;
 
     private readonly SceneQuery<Light> lightQuery = new();
 
@@ -58,10 +95,6 @@ public sealed class LightSystem
     private VertexBuffer emptyBuffer;
 
     private readonly ExpandableContainer<Light> cachedLights = new(false);
-
-    public Color AmbientColor => OverrideAmbientColor ?? AppSettings.Active.ambientLight;
-
-    public Span<Light> Lights => OverrideLights != null ? OverrideLights.AsSpan() : lightQuery.Contents;
 
     public static readonly LightSystem Instance = new();
 
@@ -200,7 +233,7 @@ public sealed class LightSystem
             lightData.Add(extras);
         }
 
-        if(lightBuffer?.Disposed ?? true)
+        if((lightBuffer?.Disposed ?? true) || lightBuffer == emptyBuffer)
         {
             lightBuffer = VertexBuffer.Create(lightData.Contents, lightBufferLayout.Value, RenderBufferFlags.GraphicsRead);
         }

@@ -286,7 +286,7 @@ internal sealed class EntitySystemManager : ISubsystem
 
     public void UpdateFixed()
     {
-        if (Scene.current == null)
+        if (Scene.Current == null)
         {
             return;
         }
@@ -329,7 +329,7 @@ internal sealed class EntitySystemManager : ISubsystem
 
     public void Update()
     {
-        if(Scene.current == null)
+        if(Scene.Current == null)
         {
             return;
         }

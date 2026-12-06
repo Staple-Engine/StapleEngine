@@ -70,8 +70,9 @@ public partial struct Entity
     public readonly bool IsValid => World.Current?.IsValidEntity(this) ?? false;
 
     /// <summary>
-    /// Gets the <see cref="Transform"/> component ssociated with this entity
+    /// Gets the <see cref="Transform"/> component associated with this entity.
     /// </summary>
+    /// <remarks>This will always do a call to <see cref="GetComponent"/>, so you should cache this or avoid this since <see cref="Component"/> typically has a <see cref="Staple.Transform"/> anyway</remarks>
     public readonly Transform Transform => GetComponent<Transform>();
 
     public static bool operator==(Entity a, Entity b)
@@ -701,7 +702,7 @@ public partial struct Entity
     }
 
     /// <summary>
-    /// Destroys this entity. The destruction will happen in the next frame.
+    /// Destroys this entity. The destruction will happen at the start of the next frame.
     /// </summary>
     public readonly void Destroy()
     {

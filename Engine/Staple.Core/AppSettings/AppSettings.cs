@@ -195,22 +195,22 @@ public class AppSettings
     public int physicsFrameRate = 50;
 
     /// <summary>
-    /// What color to use for ambient lighting
-    /// </summary>
-    [Key(21)]
-    public Color ambientLight = new("#363A42FF");
-
-    /// <summary>
     /// Whether to show the performance profiler overlay
     /// </summary>
-    [Key(22)]
+    [Key(21)]
     public AppProfilingMode profilingMode = AppProfilingMode.None;
 
     /// <summary>
     /// Whether to enable lighting
     /// </summary>
-    [Key(23)]
+    [Key(22)]
     public bool enableLighting = true;
+
+    /// <summary>
+    /// What color to use for ambient lighting
+    /// </summary>
+    [Key(23)]
+    public Color ambientLight = new("#363A42FF");
 
     /// <summary>
     /// Whether to allow switching to fullscreen and back with ALT+Enter

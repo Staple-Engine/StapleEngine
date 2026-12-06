@@ -33,13 +33,13 @@ internal partial class StapleEditor
         {
         }
 
-        if (Scene.current != null)
+        if (Scene.Current != null)
         {
             try
             {
-                var scene = Scene.current.Serialize();
+                var scene = Scene.Current.Serialize();
 
-                var json = JsonConvert.SerializeObject(scene.objects, Formatting.Indented, Staple.Tooling.Utilities.JsonSettings);
+                var json = JsonConvert.SerializeObject(scene.container, Formatting.Indented, Staple.Tooling.Utilities.JsonSettings);
 
                 File.WriteAllText(scenePath, json);
             }

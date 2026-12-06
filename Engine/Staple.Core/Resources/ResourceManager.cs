@@ -847,7 +847,7 @@ internal class ResourceManager : IWorldChangeReceiver
 
         World.Current = new();
 
-        Scene.current = null;
+        Scene.Current = null;
 
         if ((path?.Length ?? 0) == 0)
         {
@@ -867,171 +867,359 @@ internal class ResourceManager : IWorldChangeReceiver
 
         failedSceneAssetLoads.Clear();
 
-        try
+        bool TryLoadSceneObjects()
         {
-            var sceneObjects = JsonSerializer.Deserialize(data, SceneObjectSerializationContext.Default.ListSceneObject);
-            var localIDs = new Dictionary<int, Transform>();
-            var parents = new Dictionary<int, int>();
-            var localSceneObjects = new Dictionary<int, int>();
-
-            for(var i = 0; i < sceneObjects.Count; i++)
+            try
             {
-                var sceneObject = sceneObjects[i];
+                scene.lightSettings = new();
 
-                var entity = new Entity();
+                var sceneObjects = JsonSerializer.Deserialize(data, SceneObjectSerializationContext.Default.ListSceneObject);
+                var localIDs = new Dictionary<int, Transform>();
+                var parents = new Dictionary<int, int>();
+                var localSceneObjects = new Dictionary<int, int>();
 
-                switch (sceneObject.kind)
+                for (var i = 0; i < sceneObjects.Count; i++)
                 {
-                    case SceneObjectKind.Entity:
+                    var sceneObject = sceneObjects[i];
 
-                        entity = SceneSerialization.Instantiate(sceneObject, out var localID, false);
+                    var entity = new Entity();
 
-                        if (entity == default)
-                        {
-                            continue;
-                        }
-
-                        var transform = entity.GetComponent<Transform>();
-
-                        if(transform == null)
-                        {
-                            continue;
-                        }
-
-                        localIDs.Add(localID, transform);
-                        localSceneObjects.Add(localID, i);
-
-                        if(sceneObject.parent >= 0)
-                        {
-                            parents.Add(localID, sceneObject.parent);
-                        }
-
-                        break;
-                }
-            }
-
-            foreach(var pair in parents)
-            {
-                if(localIDs.TryGetValue(pair.Key, out var self) && self != null && localIDs.TryGetValue(pair.Value, out var parent))
-                {
-                    self.SetParent(parent);
-
-                    if(World.Current?.TryGetEntity(self.Entity, out var entityInfo) ?? false)
+                    switch (sceneObject.kind)
                     {
-                        entityInfo.enabledInHierarchy = parent.Entity.EnabledInHierarchy;
-                    }
-                }
-            }
+                        case SceneObjectKind.Entity:
 
-            foreach(var pair in localIDs)
-            {
-                var entity = pair.Value.Entity;
-                var sceneObject = sceneObjects[localSceneObjects[pair.Key]];
+                            entity = SceneSerialization.Instantiate(sceneObject, out var localID, false);
 
-                foreach(var component in sceneObject.components)
-                {
-                    var componentType = TypeCache.GetType(component.type);
-
-                    if(componentType == null ||
-                        !entity.TryGetComponent(componentType, out var componentInstance))
-                    {
-                        continue;
-                    }
-
-                    foreach(var parameter in component.data)
-                    {
-                        try
-                        {
-                            var field = componentType.GetField(parameter.Key, BindingFlags.Public | BindingFlags.Instance);
-
-                            if (field == null)
+                            if (entity == default)
                             {
                                 continue;
                             }
 
-                            var element = (JsonElement)parameter.Value;
+                            var transform = entity.GetComponent<Transform>();
 
-                            if (field.FieldType == typeof(Entity) && element.ValueKind == JsonValueKind.Number)
+                            if (transform == null)
                             {
-                                var targetEntity = Scene.FindEntity(element.GetInt32());
-
-                                if (targetEntity.IsValid)
-                                {
-                                    field.SetValue(componentInstance, targetEntity);
-                                }
+                                continue;
                             }
-                            else if ((field.FieldType == typeof(Component) ||
-                                field.FieldType.IsSubclassOf(typeof(Component))) &&
-                                element.ValueKind == JsonValueKind.String)
+
+                            localIDs.Add(localID, transform);
+                            localSceneObjects.Add(localID, i);
+
+                            if (sceneObject.parent >= 0)
                             {
-                                var pieces = element.GetString().Split(":");
-
-                                if (pieces.Length == 2 &&
-                                    int.TryParse(pieces[0], out var entityID))
-                                {
-                                    var targetComponentType = TypeCache.GetType(pieces[1]);
-
-                                    if (targetComponentType == null ||
-                                        !targetComponentType.IsAssignableTo(field.FieldType))
-                                    {
-                                        continue;
-                                    }
-
-                                    var targetEntity = Scene.FindEntity(entityID);
-
-                                    if (!targetEntity.IsValid ||
-                                        !targetEntity.TryGetComponent(targetComponentType, out var targetComponent))
-                                    {
-                                        continue;
-                                    }
-
-                                    field.SetValue(componentInstance, targetComponent);
-                                }
+                                parents.Add(localID, sceneObject.parent);
                             }
-                        }
-                        catch (Exception e)
+
+                            break;
+                    }
+                }
+
+                foreach (var pair in parents)
+                {
+                    if (localIDs.TryGetValue(pair.Key, out var self) && self != null && localIDs.TryGetValue(pair.Value, out var parent))
+                    {
+                        self.SetParent(parent);
+
+                        if (World.Current?.TryGetEntity(self.Entity, out var entityInfo) ?? false)
                         {
-                            Log.Error($"Failed to apply field {parameter.Key} for component {component.type}: {e}", LogTag);
+                            entityInfo.enabledInHierarchy = parent.Entity.EnabledInHierarchy;
                         }
                     }
                 }
-            }
 
-            if (!Scene.InstancingComponent)
-            {
                 foreach (var pair in localIDs)
                 {
-                    pair.Value.Entity.IterateLifecycleComponents((callback) =>
+                    var entity = pair.Value.Entity;
+                    var sceneObject = sceneObjects[localSceneObjects[pair.Key]];
+
+                    foreach (var component in sceneObject.components)
                     {
-                        if (!callback.ShouldExecuteEvents)
+                        var componentType = TypeCache.GetType(component.type);
+
+                        if (componentType == null ||
+                            !entity.TryGetComponent(componentType, out var componentInstance))
                         {
-                            return;
+                            continue;
                         }
 
-                        try
+                        foreach (var parameter in component.data)
                         {
-                            callback.Awake();
+                            try
+                            {
+                                var field = componentType.GetField(parameter.Key, BindingFlags.Public | BindingFlags.Instance);
+
+                                if (field == null)
+                                {
+                                    continue;
+                                }
+
+                                var element = (JsonElement)parameter.Value;
+
+                                if (field.FieldType == typeof(Entity) && element.ValueKind == JsonValueKind.Number)
+                                {
+                                    var targetEntity = Scene.FindEntity(element.GetInt32());
+
+                                    if (targetEntity.IsValid)
+                                    {
+                                        field.SetValue(componentInstance, targetEntity);
+                                    }
+                                }
+                                else if ((field.FieldType == typeof(Component) ||
+                                    field.FieldType.IsSubclassOf(typeof(Component))) &&
+                                    element.ValueKind == JsonValueKind.String)
+                                {
+                                    var pieces = element.GetString().Split(":");
+
+                                    if (pieces.Length == 2 &&
+                                        int.TryParse(pieces[0], out var entityID))
+                                    {
+                                        var targetComponentType = TypeCache.GetType(pieces[1]);
+
+                                        if (targetComponentType == null ||
+                                            !targetComponentType.IsAssignableTo(field.FieldType))
+                                        {
+                                            continue;
+                                        }
+
+                                        var targetEntity = Scene.FindEntity(entityID);
+
+                                        if (!targetEntity.IsValid ||
+                                            !targetEntity.TryGetComponent(targetComponentType, out var targetComponent))
+                                        {
+                                            continue;
+                                        }
+
+                                        field.SetValue(componentInstance, targetComponent);
+                                    }
+                                }
+                            }
+                            catch (Exception e)
+                            {
+                                Log.Error($"Failed to apply field {parameter.Key} for component {component.type}: {e}", LogTag);
+                            }
                         }
-                        catch (Exception e)
-                        {
-                            Log.Debug($"{callback.Entity.Name} ({callback.GetType().FullName}): Exception thrown while handling Awake: {e}");
-                        }
-                    });
+                    }
                 }
-            }
 
+                if (!Scene.InstancingComponent)
+                {
+                    foreach (var pair in localIDs)
+                    {
+                        pair.Value.Entity.IterateLifecycleComponents((callback) =>
+                        {
+                            if (!callback.ShouldExecuteEvents)
+                            {
+                                return;
+                            }
+
+                            try
+                            {
+                                callback.Awake();
+                            }
+                            catch (Exception e)
+                            {
+                                Log.Debug($"{callback.Entity.Name} ({callback.GetType().FullName}): Exception thrown while handling Awake: {e}");
+                            }
+                        });
+                    }
+                }
+
+                return true;
+            }
+            catch (Exception e)
+            {
+                Log.Error($"Failed to load scene {path}: {e}", LogTag);
+
+                return false;
+            }
+        }
+
+        bool TryLoadSerializableScene()
+        {
+            try
+            {
+                var container = JsonSerializer.Deserialize(data, SceneDataContainerSerializationContext.Default.SceneDataContainer);
+
+                scene.lightSettings = container.lightSettings ?? new();
+
+                var sceneObjects = container.objects;
+                var localIDs = new Dictionary<int, Transform>();
+                var parents = new Dictionary<int, int>();
+                var localSceneObjects = new Dictionary<int, int>();
+
+                for (var i = 0; i < sceneObjects.Length; i++)
+                {
+                    var sceneObject = sceneObjects[i];
+
+                    var entity = new Entity();
+
+                    switch (sceneObject.kind)
+                    {
+                        case SceneObjectKind.Entity:
+
+                            entity = SceneSerialization.Instantiate(sceneObject, out var localID, false);
+
+                            if (entity == default)
+                            {
+                                continue;
+                            }
+
+                            var transform = entity.GetComponent<Transform>();
+
+                            if (transform == null)
+                            {
+                                continue;
+                            }
+
+                            localIDs.Add(localID, transform);
+                            localSceneObjects.Add(localID, i);
+
+                            if (sceneObject.parent >= 0)
+                            {
+                                parents.Add(localID, sceneObject.parent);
+                            }
+
+                            break;
+                    }
+                }
+
+                foreach (var pair in parents)
+                {
+                    if (localIDs.TryGetValue(pair.Key, out var self) && self != null && localIDs.TryGetValue(pair.Value, out var parent))
+                    {
+                        self.SetParent(parent);
+
+                        if (World.Current?.TryGetEntity(self.Entity, out var entityInfo) ?? false)
+                        {
+                            entityInfo.enabledInHierarchy = parent.Entity.EnabledInHierarchy;
+                        }
+                    }
+                }
+
+                foreach (var pair in localIDs)
+                {
+                    var entity = pair.Value.Entity;
+                    var sceneObject = sceneObjects[localSceneObjects[pair.Key]];
+
+                    foreach (var component in sceneObject.components)
+                    {
+                        var componentType = TypeCache.GetType(component.type);
+
+                        if (componentType == null ||
+                            !entity.TryGetComponent(componentType, out var componentInstance))
+                        {
+                            continue;
+                        }
+
+                        foreach (var parameter in component.data)
+                        {
+                            try
+                            {
+                                var field = componentType.GetField(parameter.Key, BindingFlags.Public | BindingFlags.Instance);
+
+                                if (field == null)
+                                {
+                                    continue;
+                                }
+
+                                var element = (JsonElement)parameter.Value;
+
+                                if (field.FieldType == typeof(Entity) && element.ValueKind == JsonValueKind.Number)
+                                {
+                                    var targetEntity = Scene.FindEntity(element.GetInt32());
+
+                                    if (targetEntity.IsValid)
+                                    {
+                                        field.SetValue(componentInstance, targetEntity);
+                                    }
+                                }
+                                else if ((field.FieldType == typeof(Component) ||
+                                    field.FieldType.IsSubclassOf(typeof(Component))) &&
+                                    element.ValueKind == JsonValueKind.String)
+                                {
+                                    var pieces = element.GetString().Split(":");
+
+                                    if (pieces.Length == 2 &&
+                                        int.TryParse(pieces[0], out var entityID))
+                                    {
+                                        var targetComponentType = TypeCache.GetType(pieces[1]);
+
+                                        if (targetComponentType == null ||
+                                            !targetComponentType.IsAssignableTo(field.FieldType))
+                                        {
+                                            continue;
+                                        }
+
+                                        var targetEntity = Scene.FindEntity(entityID);
+
+                                        if (!targetEntity.IsValid ||
+                                            !targetEntity.TryGetComponent(targetComponentType, out var targetComponent))
+                                        {
+                                            continue;
+                                        }
+
+                                        field.SetValue(componentInstance, targetComponent);
+                                    }
+                                }
+                            }
+                            catch (Exception e)
+                            {
+                                Log.Error($"Failed to apply field {parameter.Key} for component {component.type}: {e}", LogTag);
+                            }
+                        }
+                    }
+                }
+
+                if (!Scene.InstancingComponent)
+                {
+                    foreach (var pair in localIDs)
+                    {
+                        pair.Value.Entity.IterateLifecycleComponents((callback) =>
+                        {
+                            if (!callback.ShouldExecuteEvents)
+                            {
+                                return;
+                            }
+
+                            try
+                            {
+                                callback.Awake();
+                            }
+                            catch (Exception e)
+                            {
+                                Log.Debug($"{callback.Entity.Name} ({callback.GetType().FullName}): Exception thrown while handling Awake: {e}");
+                            }
+                        });
+                    }
+                }
+
+                return true;
+            }
+            catch (Exception e)
+            {
+                Log.Error($"Failed to load scene {path}: {e}", LogTag);
+
+                return false;
+            }
+        }
+
+        if (TryLoadSceneObjects())
+        {
             loadingScene = false;
 
             return scene;
         }
-        catch (Exception e)
-        {
-            Log.Error($"Failed to load scene {path}: {e}", LogTag);
 
+        if(TryLoadSerializableScene())
+        {
             loadingScene = false;
 
-            return null;
+            return scene;
         }
+
+        loadingScene = false;
+
+        return null;
     }
 
     /// <summary>
@@ -1045,7 +1233,7 @@ internal class ResourceManager : IWorldChangeReceiver
 
         World.Current = new();
 
-        Scene.current = null;
+        Scene.Current = null;
 
         var path = AssetDatabase.GetAssetPath(guid);
 
@@ -1091,7 +1279,7 @@ internal class ResourceManager : IWorldChangeReceiver
 
             var sceneData = SerializationUtils.MessagePackDeserialize<SerializableScene>(data.AsMemory(offset), out _);
 
-            if (sceneData == null || sceneData.objects == null)
+            if (sceneData == null || sceneData.container?.objects == null)
             {
                 Log.Error($"Failed to load scene at path {path}: Invalid scene data", LogTag);
 
@@ -1102,6 +1290,8 @@ internal class ResourceManager : IWorldChangeReceiver
                 return null;
             }
 
+            scene.lightSettings = sceneData.container.lightSettings ?? new();
+
             var localIDs = new Dictionary<int, Transform>();
             var localSceneObjects = new Dictionary<int, int>();
             var parents = new Dictionary<int, int>();
@@ -1110,9 +1300,9 @@ internal class ResourceManager : IWorldChangeReceiver
 
             failedSceneAssetLoads.Clear();
 
-            for (var i = 0; i < sceneData.objects.Length; i++)
+            for (var i = 0; i < sceneData.container.objects.Length; i++)
             {
-                ref var sceneObject = ref sceneData.objects[i];
+                ref var sceneObject = ref sceneData.container.objects[i];
 
                 var entity = new Entity();
 
@@ -1152,7 +1342,8 @@ internal class ResourceManager : IWorldChangeReceiver
             foreach (var pair in localIDs)
             {
                 var entity = pair.Value.Entity;
-                var sceneObject = sceneData.objects[localSceneObjects[pair.Key]];
+
+                ref var sceneObject = ref sceneData.container.objects[localSceneObjects[pair.Key]];
 
                 foreach (var component in sceneObject.components)
                 {

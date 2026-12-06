@@ -9,7 +9,7 @@ namespace Staple.Internal;
 [JsonConverter(typeof(JsonStringEnumConverter<SceneObjectKind>))]
 public enum SceneObjectKind
 {
-    Entity
+    Entity,
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<SceneComponentParameterType>))]
@@ -140,13 +140,26 @@ internal partial class SceneObjectSerializationContext : JsonSerializerContext
 }
 
 [MessagePackObject]
+public class SceneLightSettings
+{
+    [Key(0)]
+    public bool useGlobalLightSettings = true;
+
+    [Key(1)]
+    public bool enableLighting = true;
+
+    [Key(2)]
+    public Color ambientLight = new("#363A42FF");
+}
+
+[MessagePackObject]
 public class SerializableSceneHeader
 {
     [IgnoreMember]
-    public readonly static char[] ValidHeader = new char[]
-    {
+    public readonly static char[] ValidHeader =
+    [
         'S', 'S', 'C', 'E'
-    };
+    ];
 
     [IgnoreMember]
     public const byte ValidVersion = 1;
@@ -159,21 +172,34 @@ public class SerializableSceneHeader
 }
 
 [MessagePackObject]
+public class SceneDataContainer
+{
+    [Key(0)]
+    public SceneObject[] objects = [];
+
+    [Key(1)]
+    public SceneLightSettings lightSettings = new();
+}
+
+[MessagePackObject]
 public class SerializableScene
 {
     [Key(0)]
     public string guid = Guid.NewGuid().ToString();
 
     [Key(1)]
-    public SceneObject[] objects = [];
+    public SceneDataContainer container = new();
 
     [Key(2)]
     public string typeName = typeof(Scene).FullName;
 }
 
 [JsonSourceGenerationOptions(IncludeFields = true, WriteIndented = true)]
-[JsonSerializable(typeof(List<SceneObject>))]
+[JsonSerializable(typeof(string))]
+[JsonSerializable(typeof(SceneObject[]))]
+[JsonSerializable(typeof(SceneLightSettings))]
 [JsonSerializable(typeof(SceneObject))]
-internal partial class SerializableSceneSerializationContext : JsonSerializerContext
+[JsonSerializable(typeof(SceneDataContainer))]
+internal partial class SceneDataContainerSerializationContext : JsonSerializerContext
 {
 }

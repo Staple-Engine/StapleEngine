@@ -109,6 +109,7 @@
     <Compile Include="Windows\CombineMeshesWindow.cs" />
     <Compile Include="Windows\EditorSettingsWindow.cs" />
     <Compile Include="Windows\PackageManagerWindow.cs" />
+    <Compile Include="Windows\SceneSettingsWindow.cs" />
     <Compile Include="Windows\SkinnedAnimationStateMachineWindow.cs" />
     <Compile Include="Windows\SpritePicker.cs" />
     <Compile Include="StapleEditor+BackgroundTask.cs" />

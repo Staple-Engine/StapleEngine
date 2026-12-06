@@ -301,9 +301,15 @@ internal static class SceneSerialization
     /// Serializes a scene into a SerializableScene
     /// </summary>
     /// <returns>The serialized scene</returns>
-    public static SerializableScene Serialize(this Scene _)
+    public static SerializableScene Serialize(this Scene scene)
     {
-        var outValue = new SerializableScene();
+        var outValue = new SerializableScene()
+        {
+            container = new()
+            {
+                lightSettings = scene.lightSettings,
+            }
+        };
 
         var objects = new List<SceneObject>();
 
@@ -324,7 +330,7 @@ internal static class SceneSerialization
             objects.Add(outEntity);
         });
 
-        outValue.objects = [.. objects];
+        outValue.container.objects = [.. objects];
 
         return outValue;
     }

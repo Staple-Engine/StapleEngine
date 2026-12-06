@@ -137,7 +137,7 @@ internal class ProjectBrowser
 
         public override void OnDragDropped()
         {
-            if (Scene.current == null)
+            if (Scene.Current == null)
             {
                 return;
             }

@@ -78,7 +78,7 @@ static partial class Program
                     //Console.WriteLine($"\t\t -> {outputFile}");
 
                     string text;
-                    List<SceneObject> metadata;
+                    SceneDataContainer metadata;
 
                     try
                     {
@@ -93,7 +93,7 @@ static partial class Program
 
                     try
                     {
-                        metadata = JsonSerializer.Deserialize(text, SceneObjectSerializationContext.Default.ListSceneObject);
+                        metadata = JsonSerializer.Deserialize(text, SceneDataContainerSerializationContext.Default.SceneDataContainer);
                     }
                     catch (Exception e)
                     {
@@ -133,7 +133,7 @@ static partial class Program
                     {
                     }
 
-                    foreach (var item in metadata)
+                    foreach (var item in metadata.objects)
                     {
                         if (item == null || item.components == null)
                         {
@@ -155,7 +155,7 @@ static partial class Program
                     {
                         var scene = new SerializableScene()
                         {
-                            objects = [.. metadata],
+                            container = metadata,
                             guid = guid,
                         };
 

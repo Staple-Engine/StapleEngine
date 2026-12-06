@@ -1,7 +1,6 @@
 ﻿using Staple.Internal;
 using System;
 using System.Collections.Generic;
-using System.Runtime;
 
 namespace Staple;
 
@@ -12,12 +11,17 @@ public sealed class Scene
     /// <summary>
     /// The currently active scene
     /// </summary>
-    internal static Scene current { get; set; }
+    internal static Scene Current { get; set; }
 
     /// <summary>
     /// A list of all scenes we can load
     /// </summary>
     internal static List<string> sceneList = [];
+
+    /// <summary>
+    /// The light settings of the scene, if any
+    /// </summary>
+    internal SceneLightSettings lightSettings;
 
     /// <summary>
     /// All entities without a parent transform
@@ -47,7 +51,7 @@ public sealed class Scene
     {
         ThreadHelper.EnsureMainThread();
 
-        current = scene;
+        Current = scene;
 
         MemoryUtils.GarbageCollect(Platform.IsEditor);
 
@@ -152,46 +156,6 @@ public sealed class Scene
     public static Entity FindEntity(string name, bool allowDisabled = false)
     {
         return World.Current?.FindEntity(name, allowDisabled) ?? default;
-    }
-
-    /// <summary>
-    /// Attempts to find an entity and get a specific component
-    /// </summary>
-    /// <param name="name">The entity's name</param>
-    /// <param name="allowDisabled">Whether to allow finding disabled entities</param>
-    /// <param name="componentType">The component's type</param>
-    /// <param name="component">The returned component if successful</param>
-    /// <returns>Whether the entity and component were found</returns>
-    public static bool TryFindEntityComponent(string name, bool allowDisabled, Type componentType, out Component component)
-    {
-        if(World.Current == null)
-        {
-            component = default;
-
-            return false;
-        }
-
-        return World.Current.TryFindEntityComponent(name, allowDisabled, componentType, out component);
-    }
-
-    /// <summary>
-    /// Attempts to find an entity and get a specific component
-    /// </summary>
-    /// <typeparam name="T"></typeparam>
-    /// <param name="name">The entity's name</param>
-    /// <param name="allowDisabled">Whether to allow finding disabled entities</param>
-    /// <param name="component">The returned component if successful</param>
-    /// <returns>Whether the entity and component were found</returns>
-    public static bool TryFindEntityComponent<T>(string name, bool allowDisabled, out T component) where T : Component
-    {
-        if (World.Current == null)
-        {
-            component = default;
-
-            return false;
-        }
-
-        return World.Current.TryFindEntityComponent(name, allowDisabled, out component);
     }
 
     /// <summary>

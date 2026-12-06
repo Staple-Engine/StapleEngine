@@ -262,7 +262,7 @@ internal partial class StapleEditor
 
                     EditorGUI.MenuItem("Save", "Save.Menu", () =>
                     {
-                        if (Scene.current != null && lastOpenScene != null)
+                        if (Scene.Current != null && lastOpenScene != null)
                         {
                             if (sceneMode == SceneMode.Prefab)
                             {
@@ -318,9 +318,9 @@ internal partial class StapleEditor
                             }
                             else
                             {
-                                var serializableScene = Scene.current.Serialize();
+                                var serializableScene = Scene.Current.Serialize();
 
-                                var text = JsonConvert.SerializeObject(serializableScene.objects, Formatting.Indented, Staple.Tooling.Utilities.JsonSettings);
+                                var text = JsonConvert.SerializeObject(serializableScene.container, Formatting.Indented, Staple.Tooling.Utilities.JsonSettings);
 
                                 try
                                 {
@@ -353,6 +353,13 @@ internal partial class StapleEditor
 
             EditorGUI.Menu("Edit", "Edit.Menu", () =>
             {
+                EditorGUI.MenuItem("Scene Settings", "Edit.SceneSettings", () =>
+                {
+                    var window = EditorWindow.GetWindow<SceneSettingsWindow>();
+
+                    window.lightSettings = Scene.Current?.lightSettings ?? new();
+                });
+
                 EditorGUI.MenuItem(showGrid ? "Hide Grid" : "Show Grid", "Edit.ToggleGrid", () =>
                 {
                     showGrid = !showGrid;
@@ -524,7 +531,7 @@ internal partial class StapleEditor
 
         ImGui.BeginChild(ImGui.GetID("EntityFrame"), new Vector2(0, 0), ImGuiChildFlags.None);
 
-        if (Scene.current != null)
+        if (Scene.Current != null)
         {
             var skip = false;
 
@@ -738,7 +745,7 @@ internal partial class StapleEditor
             }
         }
 
-        if (Scene.current != null &&
+        if (Scene.Current != null &&
             ImGui.IsWindowHovered() &&
             !ImGui.IsAnyItemHovered() &&
             Input.GetMouseButtonUp(MouseButton.Right) &&
@@ -955,7 +962,7 @@ internal partial class StapleEditor
 
                 gameWindowPosition = windowPosition;
 
-                if (gameRenderTarget != null && Scene.current != null)
+                if (gameRenderTarget != null && Scene.Current != null)
                 {
                     ExecuteGameViewHandler(() =>
                     {
@@ -1699,7 +1706,7 @@ internal partial class StapleEditor
                                 if (prefab != null)
                                 {
                                     World.Current = new();
-                                    scene = Scene.current = new();
+                                    scene = Scene.Current = new();
 
                                     SceneSerialization.InstantiatePrefab(default, prefab.data);
                                 }
