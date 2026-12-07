@@ -29,6 +29,45 @@ internal class SceneSettingsWindow : EditorWindow
 
     private void Lighting()
     {
+        lightSettings.fogType = EditorGUI.EnumDropdown("Fog Type", "SceneSettings.Lighting.FogType", lightSettings.fogType);
+
+        if(lightSettings.fogType != FogType.None)
+        {
+            lightSettings.fogColor = EditorGUI.ColorField("Fog Color", "SceneSettings.Lighting.FogColor", lightSettings.fogColor);
+        }
+
+        switch(lightSettings.fogType)
+        {
+            case FogType.Linear:
+
+                lightSettings.fogStart = EditorGUI.FloatField("Fog Start", "SceneSettings.Lighting.FogStart", lightSettings.fogStart);
+                lightSettings.fogEnd = EditorGUI.FloatField("Fog End", "SceneSettings.Lighting.FogEnd", lightSettings.fogEnd);
+
+                if(lightSettings.fogStart <= 0)
+                {
+                    lightSettings.fogStart = 0.1f;
+                }
+
+                if(lightSettings.fogEnd <= lightSettings.fogStart)
+                {
+                    lightSettings.fogEnd = lightSettings.fogStart + 0.1f;
+                }
+
+                break;
+
+            case FogType.Exponential:
+            case FogType.ExponentialSquare:
+
+                lightSettings.fogDensity = EditorGUI.FloatField("Fog Density", "SceneSettings.Lighting.FogDensity", lightSettings.fogDensity);
+
+                if(lightSettings.fogDensity < 0)
+                {
+                    lightSettings.fogDensity = 0;
+                }
+
+                break;
+        }
+
         {
             var current = lightSettings.useGlobalLightSettings;
 

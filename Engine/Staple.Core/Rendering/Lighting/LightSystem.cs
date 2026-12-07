@@ -96,6 +96,14 @@ public sealed class LightSystem
 
     private readonly ExpandableContainer<Light> cachedLights = new(false);
 
+    private static readonly Vector4[] emptyBufferData =
+        [
+            new(0, 1, 1, 1), //0 lights, ambient color (pure white)
+            new(0, 0, 0, 0), //0 platform lights, fog mode, fog exp, fog exp square
+            new(0, 0, 0, 0), //fog linear x, fog linear y, 0, 0
+            new(0, 0, 0, 0), //fog color
+        ];
+
     public static readonly LightSystem Instance = new();
 
     /// <summary>
@@ -117,7 +125,7 @@ public sealed class LightSystem
     {
         if (emptyBuffer?.Disposed ?? true)
         {
-            emptyBuffer = VertexBuffer.Create([new Vector4(0, 1, 1, 1), new(0, 1, 1, 1)], lightBufferLayout.Value, RenderBufferFlags.GraphicsRead);
+            emptyBuffer = VertexBuffer.Create(emptyBufferData, lightBufferLayout.Value, RenderBufferFlags.GraphicsRead);
         }
 
         if (!Enabled)
@@ -199,8 +207,20 @@ public sealed class LightSystem
 
         cachedLights.Contents.Sort(CompareLights);
 
-        lightData.Add(new(cachedLights.Length, cameraPosition.X, cameraPosition.Y, cameraPosition.Z));
-        lightData.Add(new(PlatformMaxLights, AmbientColor.r, AmbientColor.g, AmbientColor.b));
+        lightData.Add(new(cachedLights.Length, AmbientColor.r, AmbientColor.g, AmbientColor.b));
+
+        if(Scene.Current?.lightSettings is SceneLightSettings settings)
+        {
+            lightData.Add(new(PlatformMaxLights, (float)settings.fogType, settings.fogDensity / Math.Sqrt(Math.LN2), settings.fogDensity / Math.LN2));
+            lightData.Add(new(-1 / (settings.fogEnd - settings.fogStart), settings.fogEnd / (settings.fogEnd - settings.fogStart), 0, 0));
+            lightData.Add(new(settings.fogColor.r, settings.fogColor.g, settings.fogColor.b, 0));
+        }
+        else
+        {
+            lightData.Add(new(PlatformMaxLights, 0, 0, 0));
+            lightData.Add(new(0, 0, 0, 0));
+            lightData.Add(new(0, 0, 0, 0));
+        }
 
         foreach (var light in cachedLights.Contents)
         {

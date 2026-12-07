@@ -50,7 +50,7 @@ namespace MessagePack.Resolvers
 
         static GeneratedResolverGetFormatterHelper()
         {
-            lookup = new global::System.Collections.Generic.Dictionary<Type, int>(156)
+            lookup = new global::System.Collections.Generic.Dictionary<Type, int>(157)
             {
                 { typeof(global::Staple.ColliderMask.Item[]), 0 },
                 { typeof(global::Staple.Internal.MeshAssetAnimation[]), 1 },
@@ -93,121 +93,122 @@ namespace MessagePack.Resolvers
                 { typeof(global::Staple.CullingMode), 38 },
                 { typeof(global::Staple.DepthTest), 39 },
                 { typeof(global::Staple.EntityHierarchyVisibility), 40 },
-                { typeof(global::Staple.Internal.AudioClipFormat), 41 },
-                { typeof(global::Staple.Internal.AudioRecompression), 42 },
-                { typeof(global::Staple.Internal.FontCharacterSet), 43 },
-                { typeof(global::Staple.Internal.MaterialParameterSource), 44 },
-                { typeof(global::Staple.Internal.MaterialParameterType), 45 },
-                { typeof(global::Staple.Internal.MeshAssetRotation), 46 },
-                { typeof(global::Staple.Internal.MeshAssetType), 47 },
-                { typeof(global::Staple.Internal.MeshNormalsMode), 48 },
-                { typeof(global::Staple.Internal.MeshSimplifyTarget), 49 },
-                { typeof(global::Staple.Internal.MeshTangentsMode), 50 },
-                { typeof(global::Staple.Internal.SceneObjectKind), 51 },
-                { typeof(global::Staple.Internal.ShaderType), 52 },
-                { typeof(global::Staple.Internal.ShaderUniformType), 53 },
-                { typeof(global::Staple.Internal.SpriteTextureMethod), 54 },
-                { typeof(global::Staple.Internal.TextureFilter), 55 },
-                { typeof(global::Staple.Internal.TextureMetadataFormat), 56 },
-                { typeof(global::Staple.Internal.TextureMetadataQuality), 57 },
-                { typeof(global::Staple.Internal.TextureSpriteRotation), 58 },
-                { typeof(global::Staple.Internal.TextureType), 59 },
-                { typeof(global::Staple.Internal.TextureWrap), 60 },
-                { typeof(global::Staple.MaterialRenderQueue), 61 },
-                { typeof(global::Staple.MeshTopology), 62 },
-                { typeof(global::Staple.RendererType), 63 },
-                { typeof(global::Staple.StandardTextureColorComponents), 64 },
-                { typeof(global::Staple.VertexAttribute), 65 },
-                { typeof(global::Staple.VertexAttributeType), 66 },
-                { typeof(global::Staple.WindowMode), 67 },
-                { typeof(global::Staple.X64InstructionLevel), 68 },
-                { typeof(global::Staple.AppSettings), 69 },
-                { typeof(global::Staple.AppSettings.PerPlatformData), 70 },
-                { typeof(global::Staple.ColliderMask.Item), 71 },
-                { typeof(global::Staple.Color), 72 },
-                { typeof(global::Staple.Color32), 73 },
-                { typeof(global::Staple.Internal.AppSettingsHeader), 74 },
-                { typeof(global::Staple.Internal.AssetHolder), 75 },
-                { typeof(global::Staple.Internal.AudioClipMetadata), 76 },
-                { typeof(global::Staple.Internal.ComputeShaderMetrics), 77 },
-                { typeof(global::Staple.Internal.FolderAsset), 78 },
-                { typeof(global::Staple.Internal.FontGlyphInfo), 79 },
-                { typeof(global::Staple.Internal.FontMetadata), 80 },
-                { typeof(global::Staple.Internal.MaterialMetadata), 81 },
-                { typeof(global::Staple.Internal.MaterialParameter), 82 },
-                { typeof(global::Staple.Internal.Matrix4x4Holder), 83 },
-                { typeof(global::Staple.Internal.MeshAdjustmentTransform), 84 },
-                { typeof(global::Staple.Internal.MeshAssetAnimation), 85 },
-                { typeof(global::Staple.Internal.MeshAssetAnimationChannel), 86 },
-                { typeof(global::Staple.Internal.MeshAssetBlendShape), 87 },
-                { typeof(global::Staple.Internal.MeshAssetBlendShapeChannel), 88 },
-                { typeof(global::Staple.Internal.MeshAssetBone), 89 },
-                { typeof(global::Staple.Internal.MeshAssetMeshInfo), 90 },
-                { typeof(global::Staple.Internal.MeshAssetMetadata), 91 },
-                { typeof(global::Staple.Internal.MeshAssetNode), 92 },
-                { typeof(global::Staple.Internal.MeshAssetQuaternionAnimationKey), 93 },
-                { typeof(global::Staple.Internal.MeshAssetSubmesh), 94 },
-                { typeof(global::Staple.Internal.MeshAssetVectorAnimationKey), 95 },
-                { typeof(global::Staple.Internal.ResourcePak.Entry), 96 },
-                { typeof(global::Staple.Internal.ResourcePak.Header), 97 },
-                { typeof(global::Staple.Internal.SceneComponent), 98 },
-                { typeof(global::Staple.Internal.SceneDataContainer), 99 },
-                { typeof(global::Staple.Internal.SceneLightSettings), 100 },
-                { typeof(global::Staple.Internal.SceneList), 101 },
-                { typeof(global::Staple.Internal.SceneListHeader), 102 },
-                { typeof(global::Staple.Internal.SceneObject), 103 },
-                { typeof(global::Staple.Internal.SceneObjectTransform), 104 },
-                { typeof(global::Staple.Internal.SerializableAssetDatabase), 105 },
-                { typeof(global::Staple.Internal.SerializableAssetDatabaseAssetInfo), 106 },
-                { typeof(global::Staple.Internal.SerializableAssetDatabaseHeader), 107 },
-                { typeof(global::Staple.Internal.SerializableAudioClip), 108 },
-                { typeof(global::Staple.Internal.SerializableAudioClipHeader), 109 },
-                { typeof(global::Staple.Internal.SerializableFont), 110 },
-                { typeof(global::Staple.Internal.SerializableFontHeader), 111 },
-                { typeof(global::Staple.Internal.SerializableMaterial), 112 },
-                { typeof(global::Staple.Internal.SerializableMaterialHeader), 113 },
-                { typeof(global::Staple.Internal.SerializableMeshAsset), 114 },
-                { typeof(global::Staple.Internal.SerializableMeshAssetHeader), 115 },
-                { typeof(global::Staple.Internal.SerializablePrefab), 116 },
-                { typeof(global::Staple.Internal.SerializablePrefabHeader), 117 },
-                { typeof(global::Staple.Internal.SerializableScene), 118 },
-                { typeof(global::Staple.Internal.SerializableSceneHeader), 119 },
-                { typeof(global::Staple.Internal.SerializableShader), 120 },
-                { typeof(global::Staple.Internal.SerializableShaderData), 121 },
-                { typeof(global::Staple.Internal.SerializableShaderEntry), 122 },
-                { typeof(global::Staple.Internal.SerializableShaderHeader), 123 },
-                { typeof(global::Staple.Internal.SerializableStapleAsset), 124 },
-                { typeof(global::Staple.Internal.SerializableStapleAssetContainer), 125 },
-                { typeof(global::Staple.Internal.SerializableStapleAssetHeader), 126 },
-                { typeof(global::Staple.Internal.SerializableStapleAssetParameter), 127 },
-                { typeof(global::Staple.Internal.SerializableTextAsset), 128 },
-                { typeof(global::Staple.Internal.SerializableTextAssetHeader), 129 },
-                { typeof(global::Staple.Internal.SerializableTexture), 130 },
-                { typeof(global::Staple.Internal.SerializableTextureCPUData), 131 },
-                { typeof(global::Staple.Internal.SerializableTextureHeader), 132 },
-                { typeof(global::Staple.Internal.ShaderInstanceParameter), 133 },
-                { typeof(global::Staple.Internal.ShaderMetadata), 134 },
-                { typeof(global::Staple.Internal.ShaderUniform), 135 },
-                { typeof(global::Staple.Internal.ShaderUniformContainer), 136 },
-                { typeof(global::Staple.Internal.ShaderUniformField), 137 },
-                { typeof(global::Staple.Internal.ShaderUniformMapping), 138 },
-                { typeof(global::Staple.Internal.ShaderUniformTypeInfo), 139 },
-                { typeof(global::Staple.Internal.ShaderVertexAttributeData), 140 },
-                { typeof(global::Staple.Internal.TextAssetMetadata), 141 },
-                { typeof(global::Staple.Internal.TextureMetadata), 142 },
-                { typeof(global::Staple.Internal.TextureMetadataOverride), 143 },
-                { typeof(global::Staple.Internal.TextureMipData), 144 },
-                { typeof(global::Staple.Internal.TextureSpriteInfo), 145 },
-                { typeof(global::Staple.Internal.Vector2Holder), 146 },
-                { typeof(global::Staple.Internal.Vector3Holder), 147 },
-                { typeof(global::Staple.Internal.Vector4Holder), 148 },
-                { typeof(global::Staple.Internal.VertexFragmentShaderMetrics), 149 },
-                { typeof(global::Staple.LayerMask), 150 },
-                { typeof(global::Staple.Rect), 151 },
-                { typeof(global::Staple.RectFloat), 152 },
-                { typeof(global::Staple.Vector2Int), 153 },
-                { typeof(global::Staple.Vector3Int), 154 },
-                { typeof(global::Staple.Vector4Int), 155 },
+                { typeof(global::Staple.FogType), 41 },
+                { typeof(global::Staple.Internal.AudioClipFormat), 42 },
+                { typeof(global::Staple.Internal.AudioRecompression), 43 },
+                { typeof(global::Staple.Internal.FontCharacterSet), 44 },
+                { typeof(global::Staple.Internal.MaterialParameterSource), 45 },
+                { typeof(global::Staple.Internal.MaterialParameterType), 46 },
+                { typeof(global::Staple.Internal.MeshAssetRotation), 47 },
+                { typeof(global::Staple.Internal.MeshAssetType), 48 },
+                { typeof(global::Staple.Internal.MeshNormalsMode), 49 },
+                { typeof(global::Staple.Internal.MeshSimplifyTarget), 50 },
+                { typeof(global::Staple.Internal.MeshTangentsMode), 51 },
+                { typeof(global::Staple.Internal.SceneObjectKind), 52 },
+                { typeof(global::Staple.Internal.ShaderType), 53 },
+                { typeof(global::Staple.Internal.ShaderUniformType), 54 },
+                { typeof(global::Staple.Internal.SpriteTextureMethod), 55 },
+                { typeof(global::Staple.Internal.TextureFilter), 56 },
+                { typeof(global::Staple.Internal.TextureMetadataFormat), 57 },
+                { typeof(global::Staple.Internal.TextureMetadataQuality), 58 },
+                { typeof(global::Staple.Internal.TextureSpriteRotation), 59 },
+                { typeof(global::Staple.Internal.TextureType), 60 },
+                { typeof(global::Staple.Internal.TextureWrap), 61 },
+                { typeof(global::Staple.MaterialRenderQueue), 62 },
+                { typeof(global::Staple.MeshTopology), 63 },
+                { typeof(global::Staple.RendererType), 64 },
+                { typeof(global::Staple.StandardTextureColorComponents), 65 },
+                { typeof(global::Staple.VertexAttribute), 66 },
+                { typeof(global::Staple.VertexAttributeType), 67 },
+                { typeof(global::Staple.WindowMode), 68 },
+                { typeof(global::Staple.X64InstructionLevel), 69 },
+                { typeof(global::Staple.AppSettings), 70 },
+                { typeof(global::Staple.AppSettings.PerPlatformData), 71 },
+                { typeof(global::Staple.ColliderMask.Item), 72 },
+                { typeof(global::Staple.Color), 73 },
+                { typeof(global::Staple.Color32), 74 },
+                { typeof(global::Staple.Internal.AppSettingsHeader), 75 },
+                { typeof(global::Staple.Internal.AssetHolder), 76 },
+                { typeof(global::Staple.Internal.AudioClipMetadata), 77 },
+                { typeof(global::Staple.Internal.ComputeShaderMetrics), 78 },
+                { typeof(global::Staple.Internal.FolderAsset), 79 },
+                { typeof(global::Staple.Internal.FontGlyphInfo), 80 },
+                { typeof(global::Staple.Internal.FontMetadata), 81 },
+                { typeof(global::Staple.Internal.MaterialMetadata), 82 },
+                { typeof(global::Staple.Internal.MaterialParameter), 83 },
+                { typeof(global::Staple.Internal.Matrix4x4Holder), 84 },
+                { typeof(global::Staple.Internal.MeshAdjustmentTransform), 85 },
+                { typeof(global::Staple.Internal.MeshAssetAnimation), 86 },
+                { typeof(global::Staple.Internal.MeshAssetAnimationChannel), 87 },
+                { typeof(global::Staple.Internal.MeshAssetBlendShape), 88 },
+                { typeof(global::Staple.Internal.MeshAssetBlendShapeChannel), 89 },
+                { typeof(global::Staple.Internal.MeshAssetBone), 90 },
+                { typeof(global::Staple.Internal.MeshAssetMeshInfo), 91 },
+                { typeof(global::Staple.Internal.MeshAssetMetadata), 92 },
+                { typeof(global::Staple.Internal.MeshAssetNode), 93 },
+                { typeof(global::Staple.Internal.MeshAssetQuaternionAnimationKey), 94 },
+                { typeof(global::Staple.Internal.MeshAssetSubmesh), 95 },
+                { typeof(global::Staple.Internal.MeshAssetVectorAnimationKey), 96 },
+                { typeof(global::Staple.Internal.ResourcePak.Entry), 97 },
+                { typeof(global::Staple.Internal.ResourcePak.Header), 98 },
+                { typeof(global::Staple.Internal.SceneComponent), 99 },
+                { typeof(global::Staple.Internal.SceneDataContainer), 100 },
+                { typeof(global::Staple.Internal.SceneLightSettings), 101 },
+                { typeof(global::Staple.Internal.SceneList), 102 },
+                { typeof(global::Staple.Internal.SceneListHeader), 103 },
+                { typeof(global::Staple.Internal.SceneObject), 104 },
+                { typeof(global::Staple.Internal.SceneObjectTransform), 105 },
+                { typeof(global::Staple.Internal.SerializableAssetDatabase), 106 },
+                { typeof(global::Staple.Internal.SerializableAssetDatabaseAssetInfo), 107 },
+                { typeof(global::Staple.Internal.SerializableAssetDatabaseHeader), 108 },
+                { typeof(global::Staple.Internal.SerializableAudioClip), 109 },
+                { typeof(global::Staple.Internal.SerializableAudioClipHeader), 110 },
+                { typeof(global::Staple.Internal.SerializableFont), 111 },
+                { typeof(global::Staple.Internal.SerializableFontHeader), 112 },
+                { typeof(global::Staple.Internal.SerializableMaterial), 113 },
+                { typeof(global::Staple.Internal.SerializableMaterialHeader), 114 },
+                { typeof(global::Staple.Internal.SerializableMeshAsset), 115 },
+                { typeof(global::Staple.Internal.SerializableMeshAssetHeader), 116 },
+                { typeof(global::Staple.Internal.SerializablePrefab), 117 },
+                { typeof(global::Staple.Internal.SerializablePrefabHeader), 118 },
+                { typeof(global::Staple.Internal.SerializableScene), 119 },
+                { typeof(global::Staple.Internal.SerializableSceneHeader), 120 },
+                { typeof(global::Staple.Internal.SerializableShader), 121 },
+                { typeof(global::Staple.Internal.SerializableShaderData), 122 },
+                { typeof(global::Staple.Internal.SerializableShaderEntry), 123 },
+                { typeof(global::Staple.Internal.SerializableShaderHeader), 124 },
+                { typeof(global::Staple.Internal.SerializableStapleAsset), 125 },
+                { typeof(global::Staple.Internal.SerializableStapleAssetContainer), 126 },
+                { typeof(global::Staple.Internal.SerializableStapleAssetHeader), 127 },
+                { typeof(global::Staple.Internal.SerializableStapleAssetParameter), 128 },
+                { typeof(global::Staple.Internal.SerializableTextAsset), 129 },
+                { typeof(global::Staple.Internal.SerializableTextAssetHeader), 130 },
+                { typeof(global::Staple.Internal.SerializableTexture), 131 },
+                { typeof(global::Staple.Internal.SerializableTextureCPUData), 132 },
+                { typeof(global::Staple.Internal.SerializableTextureHeader), 133 },
+                { typeof(global::Staple.Internal.ShaderInstanceParameter), 134 },
+                { typeof(global::Staple.Internal.ShaderMetadata), 135 },
+                { typeof(global::Staple.Internal.ShaderUniform), 136 },
+                { typeof(global::Staple.Internal.ShaderUniformContainer), 137 },
+                { typeof(global::Staple.Internal.ShaderUniformField), 138 },
+                { typeof(global::Staple.Internal.ShaderUniformMapping), 139 },
+                { typeof(global::Staple.Internal.ShaderUniformTypeInfo), 140 },
+                { typeof(global::Staple.Internal.ShaderVertexAttributeData), 141 },
+                { typeof(global::Staple.Internal.TextAssetMetadata), 142 },
+                { typeof(global::Staple.Internal.TextureMetadata), 143 },
+                { typeof(global::Staple.Internal.TextureMetadataOverride), 144 },
+                { typeof(global::Staple.Internal.TextureMipData), 145 },
+                { typeof(global::Staple.Internal.TextureSpriteInfo), 146 },
+                { typeof(global::Staple.Internal.Vector2Holder), 147 },
+                { typeof(global::Staple.Internal.Vector3Holder), 148 },
+                { typeof(global::Staple.Internal.Vector4Holder), 149 },
+                { typeof(global::Staple.Internal.VertexFragmentShaderMetrics), 150 },
+                { typeof(global::Staple.LayerMask), 151 },
+                { typeof(global::Staple.Rect), 152 },
+                { typeof(global::Staple.RectFloat), 153 },
+                { typeof(global::Staple.Vector2Int), 154 },
+                { typeof(global::Staple.Vector3Int), 155 },
+                { typeof(global::Staple.Vector4Int), 156 },
             };
         }
 
@@ -262,121 +263,122 @@ namespace MessagePack.Resolvers
                 case 38: return new MessagePack.Formatters.Staple.CullingModeFormatter();
                 case 39: return new MessagePack.Formatters.Staple.DepthTestFormatter();
                 case 40: return new MessagePack.Formatters.Staple.EntityHierarchyVisibilityFormatter();
-                case 41: return new MessagePack.Formatters.Staple.Internal.AudioClipFormatFormatter();
-                case 42: return new MessagePack.Formatters.Staple.Internal.AudioRecompressionFormatter();
-                case 43: return new MessagePack.Formatters.Staple.Internal.FontCharacterSetFormatter();
-                case 44: return new MessagePack.Formatters.Staple.Internal.MaterialParameterSourceFormatter();
-                case 45: return new MessagePack.Formatters.Staple.Internal.MaterialParameterTypeFormatter();
-                case 46: return new MessagePack.Formatters.Staple.Internal.MeshAssetRotationFormatter();
-                case 47: return new MessagePack.Formatters.Staple.Internal.MeshAssetTypeFormatter();
-                case 48: return new MessagePack.Formatters.Staple.Internal.MeshNormalsModeFormatter();
-                case 49: return new MessagePack.Formatters.Staple.Internal.MeshSimplifyTargetFormatter();
-                case 50: return new MessagePack.Formatters.Staple.Internal.MeshTangentsModeFormatter();
-                case 51: return new MessagePack.Formatters.Staple.Internal.SceneObjectKindFormatter();
-                case 52: return new MessagePack.Formatters.Staple.Internal.ShaderTypeFormatter();
-                case 53: return new MessagePack.Formatters.Staple.Internal.ShaderUniformTypeFormatter();
-                case 54: return new MessagePack.Formatters.Staple.Internal.SpriteTextureMethodFormatter();
-                case 55: return new MessagePack.Formatters.Staple.Internal.TextureFilterFormatter();
-                case 56: return new MessagePack.Formatters.Staple.Internal.TextureMetadataFormatFormatter();
-                case 57: return new MessagePack.Formatters.Staple.Internal.TextureMetadataQualityFormatter();
-                case 58: return new MessagePack.Formatters.Staple.Internal.TextureSpriteRotationFormatter();
-                case 59: return new MessagePack.Formatters.Staple.Internal.TextureTypeFormatter();
-                case 60: return new MessagePack.Formatters.Staple.Internal.TextureWrapFormatter();
-                case 61: return new MessagePack.Formatters.Staple.MaterialRenderQueueFormatter();
-                case 62: return new MessagePack.Formatters.Staple.MeshTopologyFormatter();
-                case 63: return new MessagePack.Formatters.Staple.RendererTypeFormatter();
-                case 64: return new MessagePack.Formatters.Staple.StandardTextureColorComponentsFormatter();
-                case 65: return new MessagePack.Formatters.Staple.VertexAttributeFormatter();
-                case 66: return new MessagePack.Formatters.Staple.VertexAttributeTypeFormatter();
-                case 67: return new MessagePack.Formatters.Staple.WindowModeFormatter();
-                case 68: return new MessagePack.Formatters.Staple.X64InstructionLevelFormatter();
-                case 69: return new MessagePack.Formatters.Staple.AppSettingsFormatter();
-                case 70: return new MessagePack.Formatters.Staple.AppSettings_PerPlatformDataFormatter();
-                case 71: return new MessagePack.Formatters.Staple.ColliderMask_ItemFormatter();
-                case 72: return new MessagePack.Formatters.Staple.ColorFormatter();
-                case 73: return new MessagePack.Formatters.Staple.Color32Formatter();
-                case 74: return new MessagePack.Formatters.Staple.Internal.AppSettingsHeaderFormatter();
-                case 75: return new MessagePack.Formatters.Staple.Internal.AssetHolderFormatter();
-                case 76: return new MessagePack.Formatters.Staple.Internal.AudioClipMetadataFormatter();
-                case 77: return new MessagePack.Formatters.Staple.Internal.ComputeShaderMetricsFormatter();
-                case 78: return new MessagePack.Formatters.Staple.Internal.FolderAssetFormatter();
-                case 79: return new MessagePack.Formatters.Staple.Internal.FontGlyphInfoFormatter();
-                case 80: return new MessagePack.Formatters.Staple.Internal.FontMetadataFormatter();
-                case 81: return new MessagePack.Formatters.Staple.Internal.MaterialMetadataFormatter();
-                case 82: return new MessagePack.Formatters.Staple.Internal.MaterialParameterFormatter();
-                case 83: return new MessagePack.Formatters.Staple.Internal.Matrix4x4HolderFormatter();
-                case 84: return new MessagePack.Formatters.Staple.Internal.MeshAdjustmentTransformFormatter();
-                case 85: return new MessagePack.Formatters.Staple.Internal.MeshAssetAnimationFormatter();
-                case 86: return new MessagePack.Formatters.Staple.Internal.MeshAssetAnimationChannelFormatter();
-                case 87: return new MessagePack.Formatters.Staple.Internal.MeshAssetBlendShapeFormatter();
-                case 88: return new MessagePack.Formatters.Staple.Internal.MeshAssetBlendShapeChannelFormatter();
-                case 89: return new MessagePack.Formatters.Staple.Internal.MeshAssetBoneFormatter();
-                case 90: return new MessagePack.Formatters.Staple.Internal.MeshAssetMeshInfoFormatter();
-                case 91: return new MessagePack.Formatters.Staple.Internal.MeshAssetMetadataFormatter();
-                case 92: return new MessagePack.Formatters.Staple.Internal.MeshAssetNodeFormatter();
-                case 93: return new MessagePack.Formatters.Staple.Internal.MeshAssetQuaternionAnimationKeyFormatter();
-                case 94: return new MessagePack.Formatters.Staple.Internal.MeshAssetSubmeshFormatter();
-                case 95: return new MessagePack.Formatters.Staple.Internal.MeshAssetVectorAnimationKeyFormatter();
-                case 96: return new MessagePack.Formatters.Staple.Internal.ResourcePak_EntryFormatter();
-                case 97: return new MessagePack.Formatters.Staple.Internal.ResourcePak_HeaderFormatter();
-                case 98: return new MessagePack.Formatters.Staple.Internal.SceneComponentFormatter();
-                case 99: return new MessagePack.Formatters.Staple.Internal.SceneDataContainerFormatter();
-                case 100: return new MessagePack.Formatters.Staple.Internal.SceneLightSettingsFormatter();
-                case 101: return new MessagePack.Formatters.Staple.Internal.SceneListFormatter();
-                case 102: return new MessagePack.Formatters.Staple.Internal.SceneListHeaderFormatter();
-                case 103: return new MessagePack.Formatters.Staple.Internal.SceneObjectFormatter();
-                case 104: return new MessagePack.Formatters.Staple.Internal.SceneObjectTransformFormatter();
-                case 105: return new MessagePack.Formatters.Staple.Internal.SerializableAssetDatabaseFormatter();
-                case 106: return new MessagePack.Formatters.Staple.Internal.SerializableAssetDatabaseAssetInfoFormatter();
-                case 107: return new MessagePack.Formatters.Staple.Internal.SerializableAssetDatabaseHeaderFormatter();
-                case 108: return new MessagePack.Formatters.Staple.Internal.SerializableAudioClipFormatter();
-                case 109: return new MessagePack.Formatters.Staple.Internal.SerializableAudioClipHeaderFormatter();
-                case 110: return new MessagePack.Formatters.Staple.Internal.SerializableFontFormatter();
-                case 111: return new MessagePack.Formatters.Staple.Internal.SerializableFontHeaderFormatter();
-                case 112: return new MessagePack.Formatters.Staple.Internal.SerializableMaterialFormatter();
-                case 113: return new MessagePack.Formatters.Staple.Internal.SerializableMaterialHeaderFormatter();
-                case 114: return new MessagePack.Formatters.Staple.Internal.SerializableMeshAssetFormatter();
-                case 115: return new MessagePack.Formatters.Staple.Internal.SerializableMeshAssetHeaderFormatter();
-                case 116: return new MessagePack.Formatters.Staple.Internal.SerializablePrefabFormatter();
-                case 117: return new MessagePack.Formatters.Staple.Internal.SerializablePrefabHeaderFormatter();
-                case 118: return new MessagePack.Formatters.Staple.Internal.SerializableSceneFormatter();
-                case 119: return new MessagePack.Formatters.Staple.Internal.SerializableSceneHeaderFormatter();
-                case 120: return new MessagePack.Formatters.Staple.Internal.SerializableShaderFormatter();
-                case 121: return new MessagePack.Formatters.Staple.Internal.SerializableShaderDataFormatter();
-                case 122: return new MessagePack.Formatters.Staple.Internal.SerializableShaderEntryFormatter();
-                case 123: return new MessagePack.Formatters.Staple.Internal.SerializableShaderHeaderFormatter();
-                case 124: return new MessagePack.Formatters.Staple.Internal.SerializableStapleAssetFormatter();
-                case 125: return new MessagePack.Formatters.Staple.Internal.SerializableStapleAssetContainerFormatter();
-                case 126: return new MessagePack.Formatters.Staple.Internal.SerializableStapleAssetHeaderFormatter();
-                case 127: return new MessagePack.Formatters.Staple.Internal.SerializableStapleAssetParameterFormatter();
-                case 128: return new MessagePack.Formatters.Staple.Internal.SerializableTextAssetFormatter();
-                case 129: return new MessagePack.Formatters.Staple.Internal.SerializableTextAssetHeaderFormatter();
-                case 130: return new MessagePack.Formatters.Staple.Internal.SerializableTextureFormatter();
-                case 131: return new MessagePack.Formatters.Staple.Internal.SerializableTextureCPUDataFormatter();
-                case 132: return new MessagePack.Formatters.Staple.Internal.SerializableTextureHeaderFormatter();
-                case 133: return new MessagePack.Formatters.Staple.Internal.ShaderInstanceParameterFormatter();
-                case 134: return new MessagePack.Formatters.Staple.Internal.ShaderMetadataFormatter();
-                case 135: return new MessagePack.Formatters.Staple.Internal.ShaderUniformFormatter();
-                case 136: return new MessagePack.Formatters.Staple.Internal.ShaderUniformContainerFormatter();
-                case 137: return new MessagePack.Formatters.Staple.Internal.ShaderUniformFieldFormatter();
-                case 138: return new MessagePack.Formatters.Staple.Internal.ShaderUniformMappingFormatter();
-                case 139: return new MessagePack.Formatters.Staple.Internal.ShaderUniformTypeInfoFormatter();
-                case 140: return new MessagePack.Formatters.Staple.Internal.ShaderVertexAttributeDataFormatter();
-                case 141: return new MessagePack.Formatters.Staple.Internal.TextAssetMetadataFormatter();
-                case 142: return new MessagePack.Formatters.Staple.Internal.TextureMetadataFormatter();
-                case 143: return new MessagePack.Formatters.Staple.Internal.TextureMetadataOverrideFormatter();
-                case 144: return new MessagePack.Formatters.Staple.Internal.TextureMipDataFormatter();
-                case 145: return new MessagePack.Formatters.Staple.Internal.TextureSpriteInfoFormatter();
-                case 146: return new MessagePack.Formatters.Staple.Internal.Vector2HolderFormatter();
-                case 147: return new MessagePack.Formatters.Staple.Internal.Vector3HolderFormatter();
-                case 148: return new MessagePack.Formatters.Staple.Internal.Vector4HolderFormatter();
-                case 149: return new MessagePack.Formatters.Staple.Internal.VertexFragmentShaderMetricsFormatter();
-                case 150: return new MessagePack.Formatters.Staple.LayerMaskFormatter();
-                case 151: return new MessagePack.Formatters.Staple.RectFormatter();
-                case 152: return new MessagePack.Formatters.Staple.RectFloatFormatter();
-                case 153: return new MessagePack.Formatters.Staple.Vector2IntFormatter();
-                case 154: return new MessagePack.Formatters.Staple.Vector3IntFormatter();
-                case 155: return new MessagePack.Formatters.Staple.Vector4IntFormatter();
+                case 41: return new MessagePack.Formatters.Staple.FogTypeFormatter();
+                case 42: return new MessagePack.Formatters.Staple.Internal.AudioClipFormatFormatter();
+                case 43: return new MessagePack.Formatters.Staple.Internal.AudioRecompressionFormatter();
+                case 44: return new MessagePack.Formatters.Staple.Internal.FontCharacterSetFormatter();
+                case 45: return new MessagePack.Formatters.Staple.Internal.MaterialParameterSourceFormatter();
+                case 46: return new MessagePack.Formatters.Staple.Internal.MaterialParameterTypeFormatter();
+                case 47: return new MessagePack.Formatters.Staple.Internal.MeshAssetRotationFormatter();
+                case 48: return new MessagePack.Formatters.Staple.Internal.MeshAssetTypeFormatter();
+                case 49: return new MessagePack.Formatters.Staple.Internal.MeshNormalsModeFormatter();
+                case 50: return new MessagePack.Formatters.Staple.Internal.MeshSimplifyTargetFormatter();
+                case 51: return new MessagePack.Formatters.Staple.Internal.MeshTangentsModeFormatter();
+                case 52: return new MessagePack.Formatters.Staple.Internal.SceneObjectKindFormatter();
+                case 53: return new MessagePack.Formatters.Staple.Internal.ShaderTypeFormatter();
+                case 54: return new MessagePack.Formatters.Staple.Internal.ShaderUniformTypeFormatter();
+                case 55: return new MessagePack.Formatters.Staple.Internal.SpriteTextureMethodFormatter();
+                case 56: return new MessagePack.Formatters.Staple.Internal.TextureFilterFormatter();
+                case 57: return new MessagePack.Formatters.Staple.Internal.TextureMetadataFormatFormatter();
+                case 58: return new MessagePack.Formatters.Staple.Internal.TextureMetadataQualityFormatter();
+                case 59: return new MessagePack.Formatters.Staple.Internal.TextureSpriteRotationFormatter();
+                case 60: return new MessagePack.Formatters.Staple.Internal.TextureTypeFormatter();
+                case 61: return new MessagePack.Formatters.Staple.Internal.TextureWrapFormatter();
+                case 62: return new MessagePack.Formatters.Staple.MaterialRenderQueueFormatter();
+                case 63: return new MessagePack.Formatters.Staple.MeshTopologyFormatter();
+                case 64: return new MessagePack.Formatters.Staple.RendererTypeFormatter();
+                case 65: return new MessagePack.Formatters.Staple.StandardTextureColorComponentsFormatter();
+                case 66: return new MessagePack.Formatters.Staple.VertexAttributeFormatter();
+                case 67: return new MessagePack.Formatters.Staple.VertexAttributeTypeFormatter();
+                case 68: return new MessagePack.Formatters.Staple.WindowModeFormatter();
+                case 69: return new MessagePack.Formatters.Staple.X64InstructionLevelFormatter();
+                case 70: return new MessagePack.Formatters.Staple.AppSettingsFormatter();
+                case 71: return new MessagePack.Formatters.Staple.AppSettings_PerPlatformDataFormatter();
+                case 72: return new MessagePack.Formatters.Staple.ColliderMask_ItemFormatter();
+                case 73: return new MessagePack.Formatters.Staple.ColorFormatter();
+                case 74: return new MessagePack.Formatters.Staple.Color32Formatter();
+                case 75: return new MessagePack.Formatters.Staple.Internal.AppSettingsHeaderFormatter();
+                case 76: return new MessagePack.Formatters.Staple.Internal.AssetHolderFormatter();
+                case 77: return new MessagePack.Formatters.Staple.Internal.AudioClipMetadataFormatter();
+                case 78: return new MessagePack.Formatters.Staple.Internal.ComputeShaderMetricsFormatter();
+                case 79: return new MessagePack.Formatters.Staple.Internal.FolderAssetFormatter();
+                case 80: return new MessagePack.Formatters.Staple.Internal.FontGlyphInfoFormatter();
+                case 81: return new MessagePack.Formatters.Staple.Internal.FontMetadataFormatter();
+                case 82: return new MessagePack.Formatters.Staple.Internal.MaterialMetadataFormatter();
+                case 83: return new MessagePack.Formatters.Staple.Internal.MaterialParameterFormatter();
+                case 84: return new MessagePack.Formatters.Staple.Internal.Matrix4x4HolderFormatter();
+                case 85: return new MessagePack.Formatters.Staple.Internal.MeshAdjustmentTransformFormatter();
+                case 86: return new MessagePack.Formatters.Staple.Internal.MeshAssetAnimationFormatter();
+                case 87: return new MessagePack.Formatters.Staple.Internal.MeshAssetAnimationChannelFormatter();
+                case 88: return new MessagePack.Formatters.Staple.Internal.MeshAssetBlendShapeFormatter();
+                case 89: return new MessagePack.Formatters.Staple.Internal.MeshAssetBlendShapeChannelFormatter();
+                case 90: return new MessagePack.Formatters.Staple.Internal.MeshAssetBoneFormatter();
+                case 91: return new MessagePack.Formatters.Staple.Internal.MeshAssetMeshInfoFormatter();
+                case 92: return new MessagePack.Formatters.Staple.Internal.MeshAssetMetadataFormatter();
+                case 93: return new MessagePack.Formatters.Staple.Internal.MeshAssetNodeFormatter();
+                case 94: return new MessagePack.Formatters.Staple.Internal.MeshAssetQuaternionAnimationKeyFormatter();
+                case 95: return new MessagePack.Formatters.Staple.Internal.MeshAssetSubmeshFormatter();
+                case 96: return new MessagePack.Formatters.Staple.Internal.MeshAssetVectorAnimationKeyFormatter();
+                case 97: return new MessagePack.Formatters.Staple.Internal.ResourcePak_EntryFormatter();
+                case 98: return new MessagePack.Formatters.Staple.Internal.ResourcePak_HeaderFormatter();
+                case 99: return new MessagePack.Formatters.Staple.Internal.SceneComponentFormatter();
+                case 100: return new MessagePack.Formatters.Staple.Internal.SceneDataContainerFormatter();
+                case 101: return new MessagePack.Formatters.Staple.Internal.SceneLightSettingsFormatter();
+                case 102: return new MessagePack.Formatters.Staple.Internal.SceneListFormatter();
+                case 103: return new MessagePack.Formatters.Staple.Internal.SceneListHeaderFormatter();
+                case 104: return new MessagePack.Formatters.Staple.Internal.SceneObjectFormatter();
+                case 105: return new MessagePack.Formatters.Staple.Internal.SceneObjectTransformFormatter();
+                case 106: return new MessagePack.Formatters.Staple.Internal.SerializableAssetDatabaseFormatter();
+                case 107: return new MessagePack.Formatters.Staple.Internal.SerializableAssetDatabaseAssetInfoFormatter();
+                case 108: return new MessagePack.Formatters.Staple.Internal.SerializableAssetDatabaseHeaderFormatter();
+                case 109: return new MessagePack.Formatters.Staple.Internal.SerializableAudioClipFormatter();
+                case 110: return new MessagePack.Formatters.Staple.Internal.SerializableAudioClipHeaderFormatter();
+                case 111: return new MessagePack.Formatters.Staple.Internal.SerializableFontFormatter();
+                case 112: return new MessagePack.Formatters.Staple.Internal.SerializableFontHeaderFormatter();
+                case 113: return new MessagePack.Formatters.Staple.Internal.SerializableMaterialFormatter();
+                case 114: return new MessagePack.Formatters.Staple.Internal.SerializableMaterialHeaderFormatter();
+                case 115: return new MessagePack.Formatters.Staple.Internal.SerializableMeshAssetFormatter();
+                case 116: return new MessagePack.Formatters.Staple.Internal.SerializableMeshAssetHeaderFormatter();
+                case 117: return new MessagePack.Formatters.Staple.Internal.SerializablePrefabFormatter();
+                case 118: return new MessagePack.Formatters.Staple.Internal.SerializablePrefabHeaderFormatter();
+                case 119: return new MessagePack.Formatters.Staple.Internal.SerializableSceneFormatter();
+                case 120: return new MessagePack.Formatters.Staple.Internal.SerializableSceneHeaderFormatter();
+                case 121: return new MessagePack.Formatters.Staple.Internal.SerializableShaderFormatter();
+                case 122: return new MessagePack.Formatters.Staple.Internal.SerializableShaderDataFormatter();
+                case 123: return new MessagePack.Formatters.Staple.Internal.SerializableShaderEntryFormatter();
+                case 124: return new MessagePack.Formatters.Staple.Internal.SerializableShaderHeaderFormatter();
+                case 125: return new MessagePack.Formatters.Staple.Internal.SerializableStapleAssetFormatter();
+                case 126: return new MessagePack.Formatters.Staple.Internal.SerializableStapleAssetContainerFormatter();
+                case 127: return new MessagePack.Formatters.Staple.Internal.SerializableStapleAssetHeaderFormatter();
+                case 128: return new MessagePack.Formatters.Staple.Internal.SerializableStapleAssetParameterFormatter();
+                case 129: return new MessagePack.Formatters.Staple.Internal.SerializableTextAssetFormatter();
+                case 130: return new MessagePack.Formatters.Staple.Internal.SerializableTextAssetHeaderFormatter();
+                case 131: return new MessagePack.Formatters.Staple.Internal.SerializableTextureFormatter();
+                case 132: return new MessagePack.Formatters.Staple.Internal.SerializableTextureCPUDataFormatter();
+                case 133: return new MessagePack.Formatters.Staple.Internal.SerializableTextureHeaderFormatter();
+                case 134: return new MessagePack.Formatters.Staple.Internal.ShaderInstanceParameterFormatter();
+                case 135: return new MessagePack.Formatters.Staple.Internal.ShaderMetadataFormatter();
+                case 136: return new MessagePack.Formatters.Staple.Internal.ShaderUniformFormatter();
+                case 137: return new MessagePack.Formatters.Staple.Internal.ShaderUniformContainerFormatter();
+                case 138: return new MessagePack.Formatters.Staple.Internal.ShaderUniformFieldFormatter();
+                case 139: return new MessagePack.Formatters.Staple.Internal.ShaderUniformMappingFormatter();
+                case 140: return new MessagePack.Formatters.Staple.Internal.ShaderUniformTypeInfoFormatter();
+                case 141: return new MessagePack.Formatters.Staple.Internal.ShaderVertexAttributeDataFormatter();
+                case 142: return new MessagePack.Formatters.Staple.Internal.TextAssetMetadataFormatter();
+                case 143: return new MessagePack.Formatters.Staple.Internal.TextureMetadataFormatter();
+                case 144: return new MessagePack.Formatters.Staple.Internal.TextureMetadataOverrideFormatter();
+                case 145: return new MessagePack.Formatters.Staple.Internal.TextureMipDataFormatter();
+                case 146: return new MessagePack.Formatters.Staple.Internal.TextureSpriteInfoFormatter();
+                case 147: return new MessagePack.Formatters.Staple.Internal.Vector2HolderFormatter();
+                case 148: return new MessagePack.Formatters.Staple.Internal.Vector3HolderFormatter();
+                case 149: return new MessagePack.Formatters.Staple.Internal.Vector4HolderFormatter();
+                case 150: return new MessagePack.Formatters.Staple.Internal.VertexFragmentShaderMetricsFormatter();
+                case 151: return new MessagePack.Formatters.Staple.LayerMaskFormatter();
+                case 152: return new MessagePack.Formatters.Staple.RectFormatter();
+                case 153: return new MessagePack.Formatters.Staple.RectFloatFormatter();
+                case 154: return new MessagePack.Formatters.Staple.Vector2IntFormatter();
+                case 155: return new MessagePack.Formatters.Staple.Vector3IntFormatter();
+                case 156: return new MessagePack.Formatters.Staple.Vector4IntFormatter();
                 default: return null;
             }
         }
@@ -488,6 +490,19 @@ namespace MessagePack.Formatters.Staple
         public global::Staple.EntityHierarchyVisibility Deserialize(ref MessagePackReader reader, global::MessagePack.MessagePackSerializerOptions options)
         {
             return (global::Staple.EntityHierarchyVisibility)reader.ReadInt32();
+        }
+    }
+
+    public sealed class FogTypeFormatter : global::MessagePack.Formatters.IMessagePackFormatter<global::Staple.FogType>
+    {
+        public void Serialize(ref MessagePackWriter writer, global::Staple.FogType value, global::MessagePack.MessagePackSerializerOptions options)
+        {
+            writer.Write((Int32)value);
+        }
+
+        public global::Staple.FogType Deserialize(ref MessagePackReader reader, global::MessagePack.MessagePackSerializerOptions options)
+        {
+            return (global::Staple.FogType)reader.ReadInt32();
         }
     }
 
@@ -3292,10 +3307,15 @@ namespace MessagePack.Formatters.Staple.Internal
             }
 
             global::MessagePack.IFormatterResolver formatterResolver = options.Resolver;
-            writer.WriteArrayHeader(3);
+            writer.WriteArrayHeader(8);
             writer.Write(value.useGlobalLightSettings);
             writer.Write(value.enableLighting);
             formatterResolver.GetFormatterWithVerify<global::Staple.Color>().Serialize(ref writer, value.ambientLight, options);
+            formatterResolver.GetFormatterWithVerify<global::Staple.FogType>().Serialize(ref writer, value.fogType, options);
+            formatterResolver.GetFormatterWithVerify<global::Staple.Color>().Serialize(ref writer, value.fogColor, options);
+            writer.Write(value.fogDensity);
+            writer.Write(value.fogStart);
+            writer.Write(value.fogEnd);
         }
 
         public global::Staple.Internal.SceneLightSettings Deserialize(ref global::MessagePack.MessagePackReader reader, global::MessagePack.MessagePackSerializerOptions options)
@@ -3322,6 +3342,21 @@ namespace MessagePack.Formatters.Staple.Internal
                         break;
                     case 2:
                         ____result.ambientLight = formatterResolver.GetFormatterWithVerify<global::Staple.Color>().Deserialize(ref reader, options);
+                        break;
+                    case 3:
+                        ____result.fogType = formatterResolver.GetFormatterWithVerify<global::Staple.FogType>().Deserialize(ref reader, options);
+                        break;
+                    case 4:
+                        ____result.fogColor = formatterResolver.GetFormatterWithVerify<global::Staple.Color>().Deserialize(ref reader, options);
+                        break;
+                    case 5:
+                        ____result.fogDensity = reader.ReadSingle();
+                        break;
+                    case 6:
+                        ____result.fogStart = reader.ReadSingle();
+                        break;
+                    case 7:
+                        ____result.fogEnd = reader.ReadSingle();
                         break;
                     default:
                         reader.Skip();

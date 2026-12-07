@@ -38,6 +38,8 @@ struct VertexOutput
 #endif
 
 	float3 lightDiffuse;
+	
+	float fogCoordinate;
 
 	uint instanceID;
 };
@@ -97,6 +99,8 @@ VertexOutput VertexMain(Input input)
 
 	output.worldPosition = mul(model, float4(position, 1.0)).xyz;
 
+	output.fogCoordinate = StapleGatherFogCoordinate(output.worldPosition);
+
 	output.coords = input.coords;
 	output.normal = normal;
 
@@ -154,8 +158,12 @@ float4 FragmentMain(VertexOutput input) : SV_Target
 #endif
 
 	float3 light = StapleProcessPixelLights(input.worldPosition, normal) + input.lightDiffuse;
+	
+	float3 final = light * diffuse.rgb;
+	
+	final = StapleApplyFog(input.fogCoordinate, final);
  
-	return float4(light * diffuse.rgb, diffuse.a);
+	return float4(final, diffuse.a);
 }
 
 End Fragment

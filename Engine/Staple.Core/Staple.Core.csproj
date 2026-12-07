@@ -201,6 +201,7 @@
 		<Compile Include="Rendering\Animation\SkinnedMeshInstance.cs" />
 		<Compile Include="Rendering\Animation\TargetBone.cs" />
 		<Compile Include="Rendering\Camera\CameraViewMode.cs" />
+		<Compile Include="Rendering\Lighting\FogType.cs" />
 		<Compile Include="Rendering\Mesh\CombinedMeshSpawner.cs" />
 		<Compile Include="Rendering\CullingMode.cs" />
 		<Compile Include="Rendering\CullingState.cs" />

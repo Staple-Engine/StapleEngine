@@ -20,6 +20,8 @@ public static class Math
 
     public const float NegativeInfinity = float.NegativeInfinity;
 
+    public const float LN2 = 0.6931472f;
+
     /// <summary>
     /// Rounds a float value
     /// </summary>

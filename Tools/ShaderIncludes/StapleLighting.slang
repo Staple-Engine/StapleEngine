@@ -18,6 +18,14 @@ public enum LightType
     Point,
 };
 
+public enum FogType
+{
+    None,
+    Linear,
+    Exponential,
+    ExponentialSquare,
+};
+
 public struct Light
 {
     LightType type;
@@ -92,7 +100,32 @@ public int StapleMaxPixelLightCount()
 
 public float3 StapleLightAmbient()
 {
-    return StapleLightData[1].yzw;
+    return StapleLightData[0].yzw;
+}
+
+public FogType StapleFogType()
+{
+    return (FogType)StapleLightData[1].y;
+}
+
+public float StapleFogExponential()
+{
+    return StapleLightData[1].z;
+}
+
+public float StapleFogExponentialSquare()
+{
+    return StapleLightData[1].w;
+}
+
+public float2 StapleFogLinear()
+{
+    return StapleLightData[2].xy;
+}
+
+public float3 StapleFogColor()
+{
+    return StapleLightData[3].xyz;
 }
 
 public float3 StapleLightNormal(float3 normal, float4x4 modelView)
@@ -109,6 +142,49 @@ public float StapleLightScaling(float nDotL)
 #else
     return nDotL;
 #endif
+}
+
+public float StapleGatherFogCoordinate(float3 worldPosition)
+{
+    return distance(worldPosition, cameraPosition);
+}
+
+float3 StapleLerpFogColor(float3 fogColor, float3 color, float t)
+{
+    return lerp(fogColor, color, saturate(t));
+}
+
+public float3 StapleApplyFog(float coordinate, float3 color)
+{
+    float3 fogColor = StapleFogColor();
+
+    switch (StapleFogType())
+    {
+    case FogType::Linear:
+
+        float2 linearParams = StapleFogLinear();
+
+        float linearFraction = coordinate * linearParams.x + linearParams.y;
+
+        return StapleLerpFogColor(fogColor, color, linearFraction);
+
+    case FogType::Exponential:
+
+        float exponentialFraction = exp2(-(coordinate * StapleFogExponential()));
+
+        return StapleLerpFogColor(fogColor, color, exponentialFraction);
+
+    case FogType::ExponentialSquare:
+
+        float exponentialSquareFraction = coordinate * StapleFogExponentialSquare();
+        exponentialSquareFraction = exp2(-exponentialSquareFraction * exponentialSquareFraction);
+
+        return StapleLerpFogColor(fogColor, color, exponentialSquareFraction);
+
+    default:
+
+        return color;
+    }
 }
 
 public float StapleRimLightingFactor(float3 viewDirection, float3 normal)
@@ -142,7 +218,11 @@ public Light StapleGetLight(int index)
 {
     int count = StapleLightCount();
 
-    int bufferIndex = 2 + index * 3;
+    // 0: lightCount, ambient color
+    // 1: platform light limit, fog type, fog exp, fog xp square
+    // 2: fog linear x, fog linear y, 0, 0
+    // 3: fog color
+    int bufferIndex = 4 + index * 3;
 
     float4 typePosition = StapleLightData[bufferIndex];
     float4 diffuseIntensity = StapleLightData[bufferIndex + 1];

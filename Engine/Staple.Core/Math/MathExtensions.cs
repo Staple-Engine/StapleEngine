@@ -674,7 +674,7 @@ public static class Matrix4x4Extensions
             outValue.M22 = e;
             outValue.M33 = (zNear / (zNear - zFar));
             outValue.M34 = 1;
-            outValue.M43 = (zNear * zFar / (zFar - zNear));
+            outValue.M43 = (zNear * zFar) / (zFar - zNear);
 
             return outValue;
         }

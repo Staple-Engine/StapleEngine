@@ -150,6 +150,21 @@ public class SceneLightSettings
 
     [Key(2)]
     public Color ambientLight = new("#363A42FF");
+
+    [Key(3)]
+    public FogType fogType = FogType.None;
+
+    [Key(4)]
+    public Color fogColor = new("#363A42FF");
+
+    [Key(5)]
+    public float fogDensity = 0.01f;
+
+    [Key(6)]
+    public float fogStart = 1;
+
+    [Key(7)]
+    public float fogEnd = 15;
 }
 
 [MessagePackObject]
