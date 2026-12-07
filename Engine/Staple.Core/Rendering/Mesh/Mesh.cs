@@ -119,7 +119,7 @@ public sealed partial class Mesh : IGuidAsset
 
             _sphere = GenerateSphere(36, 18, 0.5f, false);
 
-            _sphere.colors = Enumerable.Repeat(Color.White, _sphere.vertices.Length).ToArray();
+            _sphere.colors = [.. Enumerable.Repeat(Color.White, _sphere.vertices.Length)];
 
             GenerateTangents(_sphere.vertices.AsSpan(), _sphere.uv.AsSpan(), _sphere.normals.AsSpan(), _sphere.indices.AsSpan(),
                 out _sphere.tangents, out _sphere.bitangents);
@@ -131,6 +131,35 @@ public sealed partial class Mesh : IGuidAsset
             _sphere.AddSubmesh(0, 0, _sphere.IndicesInternal.Length);
 
             return _sphere;
+        }
+    }
+
+    /// <summary>
+    /// Gets the plane default mesh, and generates it if it's not built yet.
+    /// </summary>
+    public static Mesh Plane
+    {
+        get
+        {
+            if (_plane != null)
+            {
+                return _plane;
+            }
+
+            _plane = GeneratePlane(10, false);
+
+            _plane.colors = [.. Enumerable.Repeat(Color.White, _plane.vertices.Length)];
+
+            GenerateTangents(_plane.vertices.AsSpan(), _plane.uv.AsSpan(), _plane.normals.AsSpan(), _plane.indices.AsSpan(),
+                out _plane.tangents, out _plane.bitangents);
+
+            _plane.Guid.Guid = "Internal/Plane";
+
+            _plane.UpdateBounds();
+
+            _plane.AddSubmesh(0, 0, _plane.IndicesInternal.Length);
+
+            return _plane;
         }
     }
 

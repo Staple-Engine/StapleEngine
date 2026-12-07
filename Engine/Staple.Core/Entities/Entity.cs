@@ -652,6 +652,21 @@ public partial struct Entity
                 }
 
                 break;
+
+            case EntityPrimitiveType.Plane:
+
+                meshRenderer.mesh = Mesh.Plane;
+
+                if (addColliders)
+                {
+                    var c = e.AddComponent<MeshCollider3D>();
+
+                    c.mesh = meshRenderer.mesh;
+
+                    collider = c;
+                }
+
+                break;
         }
 
         meshRenderer.materials = [ResourceManager.instance.LoadMaterial($"Hidden/Materials/Checkerboard.{AssetSerialization.MaterialExtension}")];

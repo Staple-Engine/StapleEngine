@@ -3,7 +3,6 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using System.Text;
 
 namespace Staple;
@@ -651,6 +650,7 @@ public sealed partial class Mesh
         { "Internal/Quad", Quad },
         { "Internal/Cube", Cube },
         { "Internal/Sphere", Sphere },
+        { "Internal/Plane", Plane },
     };
 
     private static Mesh _quad;
@@ -658,6 +658,8 @@ public sealed partial class Mesh
     private static Mesh _cube;
 
     private static Mesh _sphere;
+
+    private static Mesh _plane;
 
     /// <summary>
     /// Generates a sphere mesh
@@ -686,13 +688,13 @@ public sealed partial class Mesh
         var stackStep = float.Pi / stackCount;
         var lengthInv = 1.0f / radius;
 
-        for(var i = 0; i <= stackCount; i++)
+        for (var i = 0; i <= stackCount; i++)
         {
             var stackAngle = float.Pi / 2 - i * stackStep;
             var xy = radius * Math.Cos(stackAngle);
             var z = radius * Math.Sin(stackAngle);
 
-            for(var j = 0; j <= sectorCount; j++)
+            for (var j = 0; j <= sectorCount; j++)
             {
                 var sectorAngle = j * sectorStep;
 
@@ -710,14 +712,14 @@ public sealed partial class Mesh
             }
         }
 
-        for(var i = 0; i < stackCount; i++)
+        for (var i = 0; i < stackCount; i++)
         {
             var k1 = i * (sectorCount + 1);
             var k2 = k1 + sectorCount + 1;
 
-            for(var j = 0; j < sectorCount; j++, k1++, k2++)
+            for (var j = 0; j < sectorCount; j++, k1++, k2++)
             {
-                if(i != 0)
+                if (i != 0)
                 {
                     indices.Add(k1);
                     indices.Add(k2);
@@ -728,17 +730,91 @@ public sealed partial class Mesh
                 {
                     continue;
                 }
-                
+
                 indices.Add(k1 + 1);
                 indices.Add(k2);
                 indices.Add(k2 + 1);
             }
         }
 
-        outValue.vertices = vertices.ToArray();
-        outValue.normals = normals.ToArray();
-        outValue.uv = texCoords.ToArray();
-        outValue.indices = indices.ToArray();
+        outValue.vertices = [.. vertices];
+        outValue.normals = [.. normals];
+        outValue.uv = [.. texCoords];
+        outValue.indices = [.. indices];
+
+        return outValue;
+    }
+
+    /// <summary>
+    /// Generates a plane mesh
+    /// </summary>
+    /// <param name="resolution">The resolution of the plane</param>
+    /// <param name="writable">Whether the sphere is writable</param>
+    /// <returns>The mesh</returns>
+    internal static Mesh GeneratePlane(int resolution, bool writable)
+    {
+        //Based on https://danielsieger.com/blog/2021/05/03/generating-primitive-shapes.html
+        var outValue = new Mesh(false, writable)
+        {
+            meshTopology = MeshTopology.Triangles,
+            indexFormat = MeshIndexFormat.UInt32,
+            changed = true,
+        };
+
+        var vertices = new List<Vector3>();
+        var normals = new List<Vector3>();
+        var texCoords = new List<Vector2>();
+        var indices = new List<int>();
+
+        var halfResolution = resolution / 2;
+
+        var vertex = new Vector3(-halfResolution, 0, -halfResolution);
+        var normal = Vector3.Up;
+        var invResolution = 1.0f / resolution;
+        var texCoord = Vector2.Zero;
+
+        for (var i = 0; i <= resolution; i++)
+        {
+            for (var j = 0; j <= resolution; j++)
+            {
+                vertices.Add(vertex);
+                normals.Add(normal);
+                texCoords.Add(texCoord);
+
+                texCoord.Y += invResolution;
+
+                vertex.Z++;
+            }
+
+            vertex.Z = -halfResolution;
+            vertex.X++;
+
+            texCoord.Y = 0;
+            texCoord.X += invResolution;
+        }
+
+        for (var i = 0; i < resolution; i++)
+        {
+            for (var j = 0; j < resolution; j++)
+            {
+                var a = j + i * (resolution + 1);
+                var b = a + resolution + 1;
+                var c = a + resolution + 2;
+                var d = a + 1;
+
+                indices.Add(a);
+                indices.Add(d);
+                indices.Add(c);
+                indices.Add(c);
+                indices.Add(b);
+                indices.Add(a);
+            }
+        }
+
+        outValue.vertices = [.. vertices];
+        outValue.normals = [.. normals];
+        outValue.uv = [.. texCoords];
+        outValue.indices = [.. indices];
 
         return outValue;
     }
