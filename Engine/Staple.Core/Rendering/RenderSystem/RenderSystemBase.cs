@@ -155,23 +155,6 @@ public abstract class RenderSystemBase(bool usesOwnRenderProcess, Type relatedCo
 
         renderable.localBounds = new(localCenter, localSize);
 
-        UpdateRenderableWorldBounds(renderable, transform);
-    }
-
-    /// <summary>
-    /// Updates the bounds of a renderable, expecting <see cref="Renderable.localBounds"/> to already be calculated
-    /// </summary>
-    /// <param name="renderable">The renderable to calculate the bounds for</param>
-    /// <param name="transform">The transform of the renderable</param>
-    protected void UpdateRenderableWorldBounds(Renderable renderable, Transform transform)
-    {
-        if (transform.Parent == null)
-        {
-            renderable.bounds = renderable.localBounds;
-
-            return;
-        }
-
-        renderable.bounds = renderable.localBounds.Transform(transform.Parent.Matrix);
+        renderable.bounds = new AABB(center, size).Transform(transform.Matrix);
     }
 }
