@@ -475,6 +475,20 @@ public sealed class Material : IGuidAsset
     }
 
     /// <summary>
+    /// Gets a color property's value
+    /// </summary>
+    /// <param name="name">Property name</param>
+    public Color GetColor(string name, MaterialParameterSource source = MaterialParameterSource.Uniform)
+    {
+        if (Disposed)
+        {
+            return Color.White;
+        }
+
+        return materialResource.GetColor(name, source);
+    }
+
+    /// <summary>
     /// Sets an int property's value
     /// </summary>
     /// <param name="name">Property name</param>
@@ -491,6 +505,20 @@ public sealed class Material : IGuidAsset
         materialResource.SetInt(name, value, source, ShaderVariantKey,
             (keyword) => EnableShaderKeyword(keyword),
             (keyword) => DisableShaderKeyword(keyword));
+    }
+
+    /// <summary>
+    /// Gets an int property's value
+    /// </summary>
+    /// <param name="name">Property name</param>
+    public int GetInt(string name, MaterialParameterSource source = MaterialParameterSource.Uniform)
+    {
+        if (Disposed)
+        {
+            return default;
+        }
+
+        return materialResource.GetInt(name, source);
     }
 
     /// <summary>
@@ -513,6 +541,20 @@ public sealed class Material : IGuidAsset
     }
 
     /// <summary>
+    /// Gets a float property's value
+    /// </summary>
+    /// <param name="name">Property name</param>
+    public float GetFloat(string name, MaterialParameterSource source = MaterialParameterSource.Uniform)
+    {
+        if (Disposed)
+        {
+            return default;
+        }
+
+        return materialResource.GetFloat(name, source);
+    }
+
+    /// <summary>
     /// Sets a Vector2 property's value
     /// </summary>
     /// <param name="name">Property name</param>
@@ -527,6 +569,20 @@ public sealed class Material : IGuidAsset
         needsHashUpdate = true;
 
         materialResource.SetVector2(name, value, source, ShaderVariantKey);
+    }
+
+    /// <summary>
+    /// Gets a Vector2 property's value
+    /// </summary>
+    /// <param name="name">Property name</param>
+    public Vector2 GetVector2(string name, MaterialParameterSource source = MaterialParameterSource.Uniform)
+    {
+        if (Disposed)
+        {
+            return default;
+        }
+
+        return materialResource.GetVector2(name, source);
     }
 
     /// <summary>
@@ -547,6 +603,20 @@ public sealed class Material : IGuidAsset
     }
 
     /// <summary>
+    /// Gets a Vector3 property's value
+    /// </summary>
+    /// <param name="name">Property name</param>
+    public Vector3 GetVector3(string name, MaterialParameterSource source = MaterialParameterSource.Uniform)
+    {
+        if (Disposed)
+        {
+            return default;
+        }
+
+        return materialResource.GetVector3(name, source);
+    }
+
+    /// <summary>
     /// Sets a Vector4 property's value
     /// </summary>
     /// <param name="name">Property name</param>
@@ -561,6 +631,20 @@ public sealed class Material : IGuidAsset
         needsHashUpdate = true;
 
         materialResource.SetVector4(name, value, source, ShaderVariantKey);
+    }
+
+    /// <summary>
+    /// Gets a Vector4 property's value
+    /// </summary>
+    /// <param name="name">Property name</param>
+    public Vector4 GetVector4(string name, MaterialParameterSource source = MaterialParameterSource.Uniform)
+    {
+        if (Disposed)
+        {
+            return default;
+        }
+
+        return materialResource.GetVector4(name, source);
     }
 
     /// <summary>
@@ -583,6 +667,20 @@ public sealed class Material : IGuidAsset
     }
 
     /// <summary>
+    /// Gets a Texture property's value
+    /// </summary>
+    /// <param name="name">Property name</param>
+    public Texture GetTexture(string name)
+    {
+        if (Disposed)
+        {
+            return default;
+        }
+
+        return materialResource.GetTexture(name);
+    }
+
+    /// <summary>
     /// Sets a Matrix3x3 property's value
     /// </summary>
     /// <param name="name">Property name</param>
@@ -600,6 +698,20 @@ public sealed class Material : IGuidAsset
     }
 
     /// <summary>
+    /// Gets a Matrix3x3 property's value
+    /// </summary>
+    /// <param name="name">Property name</param>
+    public Matrix3x3 GetMatrix3x3(string name, MaterialParameterSource source = MaterialParameterSource.Uniform)
+    {
+        if (Disposed)
+        {
+            return default;
+        }
+
+        return materialResource.GetMatrix3x3(name, source);
+    }
+
+    /// <summary>
     /// Sets a Matrix4x4 property's value
     /// </summary>
     /// <param name="name">Property name</param>
@@ -614,6 +726,20 @@ public sealed class Material : IGuidAsset
         needsHashUpdate = true;
 
         materialResource.SetMatrix4x4(name, value, source, ShaderVariantKey);
+    }
+
+    /// <summary>
+    /// Gets a Matrix4x4 property's value
+    /// </summary>
+    /// <param name="name">Property name</param>
+    public Matrix4x4 GetMatrix4x4(string name, MaterialParameterSource source = MaterialParameterSource.Uniform)
+    {
+        if(Disposed)
+        {
+            return default;
+        }
+
+        return materialResource.GetMatrix4x4(name, source);
     }
 
     /// <summary>

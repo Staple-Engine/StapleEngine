@@ -112,6 +112,13 @@ internal class MaterialResource
         }
     }
 
+    public Color GetColor(string name, MaterialParameterSource source)
+    {
+        var container = source == MaterialParameterSource.Uniform ? parameters : instanceParameters;
+
+        return container.TryGetValue(name, out var p) ? p.colorValue : Color.White;
+    }
+
     public void SetInt(string name, int value, MaterialParameterSource source, StringID shaderVariantKey,
         Action<string> enableShaderKeyword, Action<string> disableShaderKeyword)
     {
@@ -175,6 +182,13 @@ internal class MaterialResource
                 });
             }
         }
+    }
+
+    public int GetInt(string name, MaterialParameterSource source)
+    {
+        var container = source == MaterialParameterSource.Uniform ? parameters : instanceParameters;
+
+        return container.TryGetValue(name, out var p) ? p.intValue : default;
     }
 
     public void SetFloat(string name, float value, MaterialParameterSource source, StringID shaderVariantKey,
@@ -242,6 +256,13 @@ internal class MaterialResource
         }
     }
 
+    public float GetFloat(string name, MaterialParameterSource source)
+    {
+        var container = source == MaterialParameterSource.Uniform ? parameters : instanceParameters;
+
+        return container.TryGetValue(name, out var p) ? p.floatValue : default;
+    }
+
     public void SetVector2(string name, Vector2 value, MaterialParameterSource source, StringID shaderVariantKey)
     {
         if (source == MaterialParameterSource.Uniform)
@@ -290,6 +311,13 @@ internal class MaterialResource
         }
     }
 
+    public Vector2 GetVector2(string name, MaterialParameterSource source)
+    {
+        var container = source == MaterialParameterSource.Uniform ? parameters : instanceParameters;
+
+        return container.TryGetValue(name, out var p) ? p.vector2Value : default;
+    }
+
     public void SetVector3(string name, Vector3 value, MaterialParameterSource source, StringID shaderVariantKey)
     {
         if (source == MaterialParameterSource.Uniform)
@@ -336,6 +364,13 @@ internal class MaterialResource
                 });
             }
         }
+    }
+
+    public Vector3 GetVector3(string name, MaterialParameterSource source)
+    {
+        var container = source == MaterialParameterSource.Uniform ? parameters : instanceParameters;
+
+        return container.TryGetValue(name, out var p) ? p.vector3Value : default;
     }
 
     /// <summary>
@@ -389,6 +424,13 @@ internal class MaterialResource
                 });
             }
         }
+    }
+
+    public Vector4 GetVector4(string name, MaterialParameterSource source)
+    {
+        var container = source == MaterialParameterSource.Uniform ? parameters : instanceParameters;
+
+        return container.TryGetValue(name, out var p) ? p.vector4Value : default;
     }
 
     public void SetTexture(string name, Texture value, StringID shaderVariantKey, Action<string> enableShaderKeyword,
@@ -459,6 +501,11 @@ internal class MaterialResource
         }
     }
 
+    public Texture GetTexture(string name)
+    {
+        return parameters.TryGetValue(name, out var p) ? p.textureValue : default;
+    }
+
     public void SetMatrix3x3(string name, Matrix3x3 value, MaterialParameterSource source, StringID shaderVariantKey)
     {
         if (source == MaterialParameterSource.Uniform)
@@ -507,6 +554,13 @@ internal class MaterialResource
         }
     }
 
+    public Matrix3x3 GetMatrix3x3(string name, MaterialParameterSource source)
+    {
+        var container = source == MaterialParameterSource.Uniform ? parameters : instanceParameters;
+
+        return container.TryGetValue(name, out var p) ? p.matrix3x3Value : Matrix3x3.Identity;
+    }
+
     public void SetMatrix4x4(string name, Matrix4x4 value, MaterialParameterSource source, StringID shaderVariantKey)
     {
         if (source == MaterialParameterSource.Uniform)
@@ -553,5 +607,12 @@ internal class MaterialResource
                 });
             }
         }
+    }
+
+    public Matrix4x4 GetMatrix4x4(string name, MaterialParameterSource source)
+    {
+        var container = source == MaterialParameterSource.Uniform ? parameters : instanceParameters;
+
+        return container.TryGetValue(name, out var p) ? p.matrix4x4Value : Matrix4x4.Identity;
     }
 }

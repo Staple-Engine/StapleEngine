@@ -9,21 +9,24 @@ namespace Staple;
 /// </summary>
 public struct Matrix3x3
 {
-    public float M11, M12, M13,
-        M21, M22, M23,
-        M31, M32, M33;
+    public float M11;
+    public float M12;
+    public float M13;
 
-    public static Matrix3x3 Identity
+    public float M21;
+    public float M22;
+    public float M23;
+
+    public float M31;
+    public float M32;
+    public float M33;
+
+    public static readonly Matrix3x3 Identity = new()
     {
-        get
-        {
-            var matrix = new Matrix3x3();
-
-            matrix.M11 = matrix.M22 = matrix.M33 = 1;
-
-            return matrix;
-        }
-    }
+        M11 = 1,
+        M22 = 1,
+        M33 = 1,
+    };
 
     public static Matrix3x3 FromMatrix4x4(Matrix4x4 matrix)
     {
