@@ -545,7 +545,9 @@ public static class EditorUtils
     /// <remarks>This will not instantly return a valid value as the preview texture might be in the process of being generated</remarks>
     public static Texture GetAssetPreview(string guid)
     {
-        var result = ThumbnailCache.GetThumbnail(guid);
+        var guidOrPath = AssetDatabase.GetAssetPath(guid) ?? guid;
+
+        var result = ThumbnailCache.GetThumbnail(guidOrPath);
 
         if(result?.Disposed ?? true)
         {
