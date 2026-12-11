@@ -184,7 +184,6 @@ internal partial class ComputeShaderResource
             uniforms = uniforms.Concat([new()
             {
                 count = u.count,
-                isAlias = true,
                 uniform = new()
                 {
                     name = u.uniform.name,

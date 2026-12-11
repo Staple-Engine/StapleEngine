@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using System.Text.RegularExpressions;
 
 namespace Staple.Internal;
 
@@ -199,11 +198,6 @@ internal partial class ShaderResource
 
     public GuidHasher Guid = new();
 
-    [GeneratedRegex("\\[([0-9]+)\\]")]
-    private static partial Regex UniformCountRegex();
-
-    private static readonly Regex uniformCountRegex = UniformCountRegex();
-
     internal ShaderResource(SerializableShader shader, Dictionary<string, SerializableShaderData> entries)
     {
         metadata = shader.metadata;
@@ -390,16 +384,6 @@ internal partial class ShaderResource
         return uniformAttributeTypes.TryGetValue(name, out attribute);
     }
 
-    private static string NormalizeUniformName(string name, ShaderUniformType type)
-    {
-        if (uniformCountRegex.IsMatch(name))
-        {
-            name = name.Replace(uniformCountRegex.Match(name).Value, string.Empty);
-        }
-
-        return name;
-    }
-
     internal bool Create()
     {
         foreach (var pair in instances)
@@ -441,9 +425,7 @@ internal partial class ShaderResource
 
     internal static void AddUniform(DefaultUniform uniform, ShaderInstance instance)
     {
-        var normalizedName = NormalizeUniformName(uniform.name, uniform.type);
-
-        if (instance.uniforms.ContainsKey(uniform.name) || instance.uniforms.ContainsKey(normalizedName))
+        if (instance.uniforms.ContainsKey(uniform.name))
         {
             return;
         }
@@ -452,37 +434,18 @@ internal partial class ShaderResource
         {
             uniform = new()
             {
-                name = normalizedName,
+                name = uniform.name,
                 type = uniform.type,
                 attribute = uniform.attribute,
                 variant = uniform.variant,
                 defaultValue = uniform.defaultValue,
                 slot = uniform.slot,
             },
-            handle = new(normalizedName),
+            handle = new(uniform.name),
             count = 1,
         };
 
-        instance.uniforms.Add(normalizedName, u);
-
-        if (!instance.uniforms.ContainsKey(uniform.name))
-        {
-            instance.uniforms.Add(uniform.name, new()
-            {
-                count = u.count,
-                isAlias = true,
-                uniform = new()
-                {
-                    name = u.uniform.name,
-                    type = uniform.type,
-                    attribute = uniform.attribute,
-                    variant = uniform.variant,
-                    defaultValue = uniform.defaultValue,
-                    slot = uniform.slot,
-                },
-                handle = new(normalizedName),
-            });
-        }
+        instance.uniforms.Add(uniform.name, u);
     }
 
     internal static ShaderUniformInfo GetUniform(StringID name, ShaderInstance instance)

@@ -36,7 +36,7 @@ internal class MaterialResource
             fragmentSamplers = MemoryUtils.SafeCloneArray(fragmentSamplers),
         };
 
-        outValue.Guid.Guid = Guid.Guid;
+        outValue.Guid.Guid = $"{Guid.Guid}-1";
 
         foreach(var pair in vertexTextureBindings)
         {
@@ -62,6 +62,13 @@ internal class MaterialResource
         }
 
         return outValue;
+    }
+
+    public bool HasParameter(StringID name, MaterialParameterSource source, MaterialParameterType type)
+    {
+        var container = source == MaterialParameterSource.Uniform ? parameters : instanceParameters;
+
+        return container.TryGetValue(name, out var p) && p.type == type;
     }
 
     public void SetColor(string name, Color value, MaterialParameterSource source, StringID shaderVariantKey)

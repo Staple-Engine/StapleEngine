@@ -810,7 +810,7 @@ internal partial class StapleEditor
 
         mouseIsHoveringImGui = !(viewportType == ViewportType.Scene && ImGui.IsItemActive());
 
-        if(wasHovering != mouseIsHoveringImGui && !mouseIsHoveringImGui)
+        if(wasHovering != mouseIsHoveringImGui && !mouseIsHoveringImGui && !ImGuizmo.IsUsingAny())
         {
             needsPicking = true;
         }

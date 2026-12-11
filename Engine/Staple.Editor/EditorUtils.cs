@@ -556,4 +556,9 @@ public static class EditorUtils
 
         return result;
     }
+
+    public static bool IsMouseClickingInScene(MouseButton button)
+    {
+        return StapleEditor.instance.IsMouseClickingInScene(button);
+    }
 }

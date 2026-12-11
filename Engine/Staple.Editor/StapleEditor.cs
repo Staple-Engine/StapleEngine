@@ -446,6 +446,8 @@ internal partial class StapleEditor
 
     public bool needsPicking = false;
 
+    private readonly Dictionary<MouseButton, bool> isMouseClickingInScene = [];
+
     private bool hadFocus = true;
 
     private bool transforming = false;
@@ -1429,6 +1431,8 @@ internal partial class StapleEditor
             {
                 needsPicking = false;
 
+                isMouseClickingInScene.AddOrSetKey(MouseButton.Left, true);
+
                 var ray = Camera.ScreenPointToRay(Input.MousePosition, camera, cameraTransform);
 
                 var count = Physics3D.Instance.RayCastNoAlloc(ray, physicsRaycastResults, new LayerMask(LayerMask.GetMask(Physics3D.PhysicsPickLayer)),
@@ -1519,6 +1523,10 @@ internal partial class StapleEditor
                 {
                     SetSelectedEntity(default);
                 }
+            }
+            else
+            {
+                isMouseClickingInScene.AddOrSetKey(MouseButton.Left, false);
             }
         };
 
@@ -2005,4 +2013,6 @@ internal partial class StapleEditor
     {
         LayerMask.AllLayers.Add(RenderTargetLayerName);
     }
+
+    internal bool IsMouseClickingInScene(MouseButton button) => isMouseClickingInScene.TryGetValue(button, out var b) && b;
 }

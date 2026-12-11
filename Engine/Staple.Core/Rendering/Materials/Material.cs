@@ -13,11 +13,11 @@ public sealed class Material : IGuidAsset
 {
     internal MaterialResource materialResource;
 
-    internal const string MainColorProperty = "mainColor";
-    internal const string MainTextureProperty = "mainTexture";
+    public const string MainColorProperty = "mainColor";
+    public const string MainTextureProperty = "mainTexture";
 
-    internal static readonly StringID MainColorPropertyHash = MainColorProperty;
-    internal static readonly StringID MainTexturePropertyHash = MainTextureProperty;
+    public static readonly StringID MainColorPropertyHash = MainColorProperty;
+    public static readonly StringID MainTexturePropertyHash = MainTextureProperty;
 
     internal static Texture whiteTexture;
 
@@ -49,6 +49,7 @@ public sealed class Material : IGuidAsset
     internal HashSet<int> shaderKeywords = [];
 
     internal StringID ShaderVariantKey { get; private set; } = "";
+
     private bool needsVariantKeyUpdate = true;
 
     /// <summary>
@@ -74,26 +75,47 @@ public sealed class Material : IGuidAsset
     }
 
     /// <summary>
+    /// Whether to override the culling mode for this material. Set to <see cref="null"/> to disable the override.
+    /// </summary>
+    public CullingMode? OverrideCullingMode;
+
+    /// <summary>
     /// Culling mode for this material
     /// </summary>
-    internal CullingMode CullingMode => materialResource?.metadata?.cullingMode ?? CullingMode.Back;
+    public CullingMode CullingMode => OverrideCullingMode ?? materialResource?.metadata?.cullingMode ?? CullingMode.Back;
+
+    /// <summary>
+    /// Whether to override the material render queue for this material. Set to <see cref="null"/> to disable the override.
+    /// </summary>
+    public MaterialRenderQueue? OverrideMaterialRenderQueue;
 
     /// <summary>
     /// Render Queue for this material
     /// </summary>
-    internal MaterialRenderQueue RenderQueue => (materialResource?.metadata?.overrideShaderRenderQueue ?? false) ?
-        materialResource.metadata.renderQueue : shaderInstance?.renderQueue ?? MaterialRenderQueue.Opaque;
+    public MaterialRenderQueue RenderQueue => OverrideMaterialRenderQueue ?? ((materialResource?.metadata?.overrideShaderRenderQueue ?? false) ?
+        materialResource.metadata.renderQueue : shaderInstance?.renderQueue) ?? MaterialRenderQueue.Opaque;
+
+    /// <summary>
+    /// Whether to override the material render queue offset. Set to <see cref="null"/> to disable the override.
+    /// </summary>
+    public int? OverrideRenderQueueOffset;
 
     /// <summary>
     /// Render Queue Offset for this material
     /// </summary>
-    internal int RenderQueueOffset => (materialResource?.metadata?.overrideShaderRenderQueue ?? false) ? materialResource.metadata.renderQueueOffset :
-        shaderInstance?.renderQueueOffset ?? 0;
+    public int RenderQueueOffset => OverrideRenderQueueOffset ??
+        ((materialResource?.metadata?.overrideShaderRenderQueue ?? false) ? materialResource.metadata.renderQueueOffset :
+        shaderInstance?.renderQueueOffset) ?? 0;
 
     /// <summary>
     /// The render Queue Index for this material. Used to sort the rendering of each object
     /// </summary>
     internal int RenderQueueIndex => (int)RenderQueue + RenderQueueOffset;
+
+    /// <summary>
+    /// Whether to override the blend mode for this material. Set to <see cref="null"/> to disable the override.
+    /// </summary>
+    public (BlendMode source, BlendMode destination)? OverrideBlendMode;
 
     internal bool needsHashUpdate = true;
     internal int stateHash;
@@ -250,6 +272,11 @@ public sealed class Material : IGuidAsset
     {
     }
 
+    /// <summary>
+    /// Creates a copy of another material. Note that the material <see cref="Guid"/> is changed slightly for the clone.
+    /// </summary>
+    /// <param name="sourceMaterial">The source material, if any</param>
+    /// <remarks>The new material's Guid will have a `-1` appended at the end, to separate it from the main material</remarks>
     public Material(Material sourceMaterial)
     {
         if(sourceMaterial == null || sourceMaterial.Disposed)
@@ -489,6 +516,20 @@ public sealed class Material : IGuidAsset
     }
 
     /// <summary>
+    /// Checks whether this material has a color property
+    /// </summary>
+    /// <param name="name">Property name</param>
+    public bool HasColor(string name, MaterialParameterSource source = MaterialParameterSource.Uniform)
+    {
+        if (Disposed)
+        {
+            return false;
+        }
+
+        return materialResource.HasParameter(name, source, MaterialParameterType.Color);
+    }
+
+    /// <summary>
     /// Sets an int property's value
     /// </summary>
     /// <param name="name">Property name</param>
@@ -519,6 +560,20 @@ public sealed class Material : IGuidAsset
         }
 
         return materialResource.GetInt(name, source);
+    }
+
+    /// <summary>
+    /// Checks whether this material has an int property
+    /// </summary>
+    /// <param name="name">Property name</param>
+    public bool HasInt(string name, MaterialParameterSource source = MaterialParameterSource.Uniform)
+    {
+        if (Disposed)
+        {
+            return false;
+        }
+
+        return materialResource.HasParameter(name, source, MaterialParameterType.Int);
     }
 
     /// <summary>
@@ -555,6 +610,20 @@ public sealed class Material : IGuidAsset
     }
 
     /// <summary>
+    /// Checks whether this material has a float property
+    /// </summary>
+    /// <param name="name">Property name</param>
+    public bool HasFloat(string name, MaterialParameterSource source = MaterialParameterSource.Uniform)
+    {
+        if (Disposed)
+        {
+            return false;
+        }
+
+        return materialResource.HasParameter(name, source, MaterialParameterType.Float);
+    }
+
+    /// <summary>
     /// Sets a Vector2 property's value
     /// </summary>
     /// <param name="name">Property name</param>
@@ -583,6 +652,20 @@ public sealed class Material : IGuidAsset
         }
 
         return materialResource.GetVector2(name, source);
+    }
+
+    /// <summary>
+    /// Checks whether this material has a Vector2 property
+    /// </summary>
+    /// <param name="name">Property name</param>
+    public bool HasVector2(string name, MaterialParameterSource source = MaterialParameterSource.Uniform)
+    {
+        if (Disposed)
+        {
+            return false;
+        }
+
+        return materialResource.HasParameter(name, source, MaterialParameterType.Vector2);
     }
 
     /// <summary>
@@ -617,6 +700,20 @@ public sealed class Material : IGuidAsset
     }
 
     /// <summary>
+    /// Checks whether this material has a Vector3 property
+    /// </summary>
+    /// <param name="name">Property name</param>
+    public bool HasVector3(string name, MaterialParameterSource source = MaterialParameterSource.Uniform)
+    {
+        if (Disposed)
+        {
+            return false;
+        }
+
+        return materialResource.HasParameter(name, source, MaterialParameterType.Vector3);
+    }
+
+    /// <summary>
     /// Sets a Vector4 property's value
     /// </summary>
     /// <param name="name">Property name</param>
@@ -648,6 +745,20 @@ public sealed class Material : IGuidAsset
     }
 
     /// <summary>
+    /// Checks whether this material has a Vector2 property
+    /// </summary>
+    /// <param name="name">Property name</param>
+    public bool HasVector4(string name, MaterialParameterSource source = MaterialParameterSource.Uniform)
+    {
+        if (Disposed)
+        {
+            return false;
+        }
+
+        return materialResource.HasParameter(name, source, MaterialParameterType.Vector4);
+    }
+
+    /// <summary>
     /// Sets a Texture property's value
     /// </summary>
     /// <param name="name">Property name</param>
@@ -664,6 +775,20 @@ public sealed class Material : IGuidAsset
         materialResource.SetTexture(name, value, ShaderVariantKey,
             (keyword) => EnableShaderKeyword(keyword),
             (keyword) => DisableShaderKeyword(keyword), WhiteTexture);
+    }
+
+    /// <summary>
+    /// Checks whether this material has a Vector2 property
+    /// </summary>
+    /// <param name="name">Property name</param>
+    public bool HasTexture(string name)
+    {
+        if (Disposed)
+        {
+            return false;
+        }
+
+        return materialResource.HasParameter(name, MaterialParameterSource.Uniform, MaterialParameterType.Texture);
     }
 
     /// <summary>
@@ -712,6 +837,20 @@ public sealed class Material : IGuidAsset
     }
 
     /// <summary>
+    /// Checks whether this material has a Matrix3x3 property
+    /// </summary>
+    /// <param name="name">Property name</param>
+    public bool HasMatrix3x3(string name, MaterialParameterSource source = MaterialParameterSource.Uniform)
+    {
+        if (Disposed)
+        {
+            return false;
+        }
+
+        return materialResource.HasParameter(name, source, MaterialParameterType.Matrix3x3);
+    }
+
+    /// <summary>
     /// Sets a Matrix4x4 property's value
     /// </summary>
     /// <param name="name">Property name</param>
@@ -740,6 +879,20 @@ public sealed class Material : IGuidAsset
         }
 
         return materialResource.GetMatrix4x4(name, source);
+    }
+
+    /// <summary>
+    /// Checks whether this material has a Matrix4x4 property
+    /// </summary>
+    /// <param name="name">Property name</param>
+    public bool HasMatrix4x4(string name, MaterialParameterSource source = MaterialParameterSource.Uniform)
+    {
+        if (Disposed)
+        {
+            return false;
+        }
+
+        return materialResource.HasParameter(name, source, MaterialParameterType.Matrix4x4);
     }
 
     /// <summary>
@@ -787,10 +940,12 @@ public sealed class Material : IGuidAsset
             (materialResource.shader, materialResource.parameterArray, materialResource.vertexTextureBindings, materialResource.fragmentTextureBindings,
             materialResource.vertexSamplers, materialResource.fragmentSamplers);
 
+        var (sourceBlend, destinationBlend) = OverrideBlendMode ?? (shaderInstance.sourceBlend, shaderInstance.destinationBlend);
+
         state.shader = shader;
         state.shaderInstance = shaderInstance;
-        state.sourceBlend = shaderInstance.sourceBlend;
-        state.destinationBlend = shaderInstance.destinationBlend;
+        state.sourceBlend = sourceBlend;
+        state.destinationBlend = destinationBlend;
         state.cull = CullingMode;
         state.enableDepth = shaderInstance.enableDepth;
         state.enableZWrite = shaderInstance.enableZWrite;
