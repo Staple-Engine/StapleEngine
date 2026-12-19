@@ -8,7 +8,12 @@ using System.Text.Json;
 namespace Staple.Internal;
 
 [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)]
-public interface IStapleGeneratedTypeSerializer<T>
+public interface IStapleGeneratedTypeSerializer
+{
+}
+
+[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)]
+public interface IStapleGeneratedTypeSerializer<T> : IStapleGeneratedTypeSerializer
 {
     void DeserializeField(Type type, Type fieldType, ref T value, StapleSerializerField fieldInfo, StapleSerializerSettings settings);
 

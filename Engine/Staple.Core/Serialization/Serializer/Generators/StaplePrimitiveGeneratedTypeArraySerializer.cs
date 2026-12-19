@@ -87,10 +87,11 @@ public class StaplePrimitiveGeneratedTypeArraySerializer<T> : IStapleGeneratedTy
             return;
         }
 
-        var serializer = settings.resolver.GetSerializer<T>();
-
         if(element.ValueKind == JsonValueKind.Array)
         {
+            var serializer = settings.resolver.GetSerializer<T>() ?? throw new InvalidOperationException(
+                $"{TypeName} array could not be deserialized: failed to get serializer for {typeof(T).FullName}");
+
             value = new T[element.GetArrayLength()];
 
             for(var i = 0; i < value.Length; i++)
@@ -141,6 +142,10 @@ public class StaplePrimitiveGeneratedTypeArraySerializer<T> : IStapleGeneratedTy
                     fromSpan.CopyTo(value);
                 }
             }
+        }
+        else
+        {
+            throw new InvalidOperationException($"{TypeName} array could not be deserialized: Unexpected Json Element type {element.ValueKind}");
         }
     }
 
