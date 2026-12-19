@@ -781,7 +781,7 @@ internal static class StapleSerializer
         return false;
     }
 
-    private static bool TryDeserializeOptimizedByteArray(Type fieldType, Type elementType, object sourceValue, StapleSerializerFieldContext field,
+    internal static bool TryDeserializeOptimizedByteArray(Type fieldType, Type elementType, object sourceValue, StapleSerializerFieldContext field,
         out object result)
     {
         if(field.GetCustomAttribute<SerializeOptimizedAttribute>() is not SerializeOptimizedAttribute opts)
@@ -850,7 +850,7 @@ internal static class StapleSerializer
         return true;
     }
 
-    private static bool TryDeserializeRawArray(Type fieldType, Type elementType, object sourceValue, StapleSerializerFieldContext field, 
+    internal static bool TryDeserializeRawArray(Type fieldType, Type elementType, object sourceValue, StapleSerializerFieldContext field, 
         StapleSerializationMode mode, out object result)
     {
         if(sourceValue is not Array array)
@@ -987,7 +987,7 @@ internal static class StapleSerializer
         return false;
     }
 
-    private static bool TryDeserializeSerializableArray(Type fieldType, Type elementType, object sourceValue,
+    internal static bool TryDeserializeSerializableArray(Type fieldType, Type elementType, object sourceValue,
         StapleSerializerFieldContext field, StapleSerializerField fieldInfo, StapleSerializationMode mode, out object result)
     {
         if (fieldType.GetElementType().GetCustomAttribute<SerializableAttribute>() == null ||
@@ -1040,7 +1040,7 @@ internal static class StapleSerializer
         return false;
     }
 
-    private static bool TryDeserializeArray(Type type, Type fieldType, StapleSerializerFieldContext field,
+    internal static bool TryDeserializeArray(Type type, Type fieldType, StapleSerializerFieldContext field,
         StapleSerializerField fieldInfo, StapleSerializationMode mode, out object result)
     {
         if (!fieldType.IsArray || !IsValidType(fieldType.GetElementType()))
@@ -1087,7 +1087,7 @@ internal static class StapleSerializer
         return false;
     }
 
-    private static bool DeserializeObjectList(object sourceValue, IList list, Type elementType, StapleSerializationMode mode)
+    internal static bool DeserializeObjectList(object sourceValue, IList list, Type elementType, StapleSerializationMode mode)
     {
         if(sourceValue is not object[] array)
         {
@@ -1282,7 +1282,7 @@ internal static class StapleSerializer
         return true;
     }
 
-    private static bool TryDeserializeGeneric(Type type, Type fieldType, StapleSerializerFieldContext field,
+    internal static bool TryDeserializeGeneric(Type type, Type fieldType, StapleSerializerFieldContext field,
         StapleSerializerField fieldInfo, StapleSerializationMode mode, out object result)
     {
         if (!fieldType.IsGenericType)
@@ -1861,16 +1861,7 @@ internal static class StapleSerializer
     {
         if (flags.HasFlag(SerializeOptimizedAttribute.OptionFlags.Compress))
         {
-            var maxSize = ZstandardEncoder.GetMaxCompressedLength(buffer.Length);
-
-            var temp = new byte[maxSize];
-
-            if (ZstandardEncoder.TryCompress(buffer.AsSpan(), temp.AsSpan(), out var written))
-            {
-                buffer = new byte[written];
-
-                temp.AsSpan(0, written).CopyTo(buffer.AsSpan());
-            }
+            buffer = CompressBuffer(buffer);
         }
 
         if (flags.HasFlag(SerializeOptimizedAttribute.OptionFlags.UseBase64))
@@ -1879,6 +1870,27 @@ internal static class StapleSerializer
         }
 
         return Convert.ToHexString(buffer);
+    }
+
+    /// <summary>
+    /// Compresses a buffer with <see cref="ZstandardEncoder"/>
+    /// </summary>
+    /// <param name="buffer">The buffer</param>
+    /// <returns>The compressed buffer</returns>
+    internal static byte[] CompressBuffer(byte[] buffer)
+    {
+        var maxSize = ZstandardEncoder.GetMaxCompressedLength(buffer.Length);
+
+        var temp = new byte[maxSize];
+
+        if (ZstandardEncoder.TryCompress(buffer.AsSpan(), temp.AsSpan(), out var written))
+        {
+            buffer = new byte[written];
+
+            temp.AsSpan(0, written).CopyTo(buffer.AsSpan());
+        }
+
+        return buffer;
     }
 
     /// <summary>

@@ -2,7 +2,7 @@
 
 namespace Staple.Internal;
 
-internal sealed class StapleSerializerField
+public sealed class StapleSerializerField
 {
     public string typeName;
     public object value;

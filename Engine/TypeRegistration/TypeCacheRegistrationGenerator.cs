@@ -216,6 +216,222 @@ namespace Staple
             return false;
         }
 
+        private void HandlePrimitiveGeneratedSerializers(in SourceProductionContext sourceContext, Span<string> types)
+        {
+            foreach(var type in types)
+            {
+                void Make(bool nullable, in SourceProductionContext sourceContext)
+                {
+                    var nullableString = nullable ? "Nullable" : "";
+
+                    var serializerName = $"{nullableString}{type.Replace('.', '_')}GeneratedSerializer";
+
+                    var typeString = nullable ? $"{type}?" : type;
+
+                    static string DeserializeJsonFieldContent(string check, string result)
+                    {
+                        return $@"if(!({check}))
+        {{
+            value = default;
+
+            return;
+        }}
+
+        value = element.Get{result};";
+                    }
+
+                    var deserializeFieldContent = type switch
+                    {
+                        string s when s == typeof(char).FullName => $@"value = fieldInfo.value is char c ? c : default;",
+
+                        string s when s == typeof(string).FullName => $@"value = fieldInfo.value is string s ? s : default;",
+
+                        string s when s == typeof(byte).FullName => $@"value = fieldInfo.value is byte b ? b : ({type})Convert.ChangeType(fieldInfo.value, typeof({type}));",
+                        
+                        string s when s == typeof(sbyte).FullName => $@"value = fieldInfo.value is sbyte s ? s : ({type})Convert.ChangeType(fieldInfo.value, typeof({type}));",
+                        
+                        string s when s == typeof(ushort).FullName => $@"value = fieldInfo.value is ushort u ? u : ({type})Convert.ChangeType(fieldInfo.value, typeof({type}));",
+
+                        string s when s == typeof(short).FullName => $@"value = fieldInfo.value is short s ? s : ({type})Convert.ChangeType(fieldInfo.value, typeof({type}));",
+
+                        string s when s == typeof(uint).FullName => $@"value = fieldInfo.value is uint u ? u : ({type})Convert.ChangeType(fieldInfo.value, typeof({type}));",
+
+                        string s when s == typeof(int).FullName => $@"value = fieldInfo.value is int i ? i : ({type})Convert.ChangeType(fieldInfo.value, typeof({type}));",
+
+                        string s when s == typeof(ulong).FullName => $@"value = fieldInfo.value is ulong u ? u : ({type})Convert.ChangeType(fieldInfo.value, typeof({type}));",
+                        
+                        string s when s == typeof(long).FullName => $@"value = fieldInfo.value is long l ? l : ({type})Convert.ChangeType(fieldInfo.value, typeof({type}));",
+
+                        string s when s == typeof(float).FullName => $@"value = fieldInfo.value is float f ? f : ({type})Convert.ChangeType(fieldInfo.value, typeof({type}));",
+                        
+                        string s when s == typeof(double).FullName => $@"value = fieldInfo.value is double d ? d : ({type})Convert.ChangeType(fieldInfo.value, typeof({type}));",
+                        
+                        string s when s == typeof(bool).FullName => $@"value = fieldInfo.value is bool b ? b : default;",
+                        
+                        _ => $@"value = default;",
+                    };
+
+                    var deserializeJsonFieldContent = type switch
+                    {
+                        string s when s == typeof(char).FullName => DeserializeJsonFieldContent(
+                            "element.ValueKind == JsonValueKind.String", "String() is string str && str.Length > 0 ? str[0] : default"),
+                        string s when s == typeof(string).FullName => DeserializeJsonFieldContent(
+                            "element.ValueKind == JsonValueKind.String", "String()"),
+                        string s when s == typeof(byte).FullName => DeserializeJsonFieldContent(
+                            "element.ValueKind == JsonValueKind.Number", "NumberValue<byte>()"),
+                        string s when s == typeof(sbyte).FullName => DeserializeJsonFieldContent(
+                            "element.ValueKind == JsonValueKind.Number", "NumberValue<sbyte>()"),
+                        string s when s == typeof(ushort).FullName => DeserializeJsonFieldContent(
+                            "element.ValueKind == JsonValueKind.Number", "NumberValue<ushort>()"),
+                        string s when s == typeof(short).FullName => DeserializeJsonFieldContent(
+                            "element.ValueKind == JsonValueKind.Number", "NumberValue<short>()"),
+                        string s when s == typeof(uint).FullName => DeserializeJsonFieldContent(
+                            "element.ValueKind == JsonValueKind.Number", "NumberValue<uint>()"),
+                        string s when s == typeof(int).FullName => DeserializeJsonFieldContent(
+                            "element.ValueKind == JsonValueKind.Number", "NumberValue<int>()"),
+                        string s when s == typeof(ulong).FullName => DeserializeJsonFieldContent(
+                            "element.ValueKind == JsonValueKind.Number", "NumberValue<ulong>()"),
+                        string s when s == typeof(long).FullName => DeserializeJsonFieldContent(
+                            "element.ValueKind == JsonValueKind.Number", "NumberValue<long>()"),
+                        string s when s == typeof(float).FullName => DeserializeJsonFieldContent(
+                            "element.ValueKind == JsonValueKind.Number", "NumberValue<float>()"),
+                        string s when s == typeof(double).FullName => DeserializeJsonFieldContent(
+                            "element.ValueKind == JsonValueKind.Number", "NumberValue<double>()"),
+                        string s when s == typeof(bool).FullName => DeserializeJsonFieldContent(
+                            "element.ValueKind == JsonValueKind.True || element.ValueKind == JsonValueKind.False", "Boolean()"),
+                        _ => $@"        value = default;",
+                    };
+
+                    var serializerSource = $@"// <auto-generated />
+#nullable enable
+using Staple;
+using Staple.Internal;
+using System;
+using System.Reflection;
+using System.Text.Json;
+
+namespace StapleCodeGeneration;
+
+public class {serializerName} : IStapleGeneratedTypeSerializer<{typeString}>
+{{
+    public object? SerializeField(object instance, Type type, Type fieldType, StapleSerializerField fieldInfo, StapleSerializerSettings settings)
+    {{
+        return instance;
+    }}
+
+    public void DeserializeField(Type type, Type fieldType, ref {typeString} value, StapleSerializerField fieldInfo, StapleSerializerSettings settings)
+    {{
+        {deserializeFieldContent}
+    }}
+
+    public object? SerializeJsonField(object instance, Type type, Type fieldType, StapleSerializerField fieldInfo, StapleSerializerSettings settings)
+    {{
+        return instance;
+    }}
+
+    public void DeserializeJsonField(Type type, Type fieldType, ref {typeString} value, StapleSerializerField fieldInfo, JsonElement element,
+        StapleSerializerSettings settings)
+    {{
+        {deserializeJsonFieldContent}
+    }}
+}}
+";
+
+                    sourceContext.AddSource($"{serializerName}.Generated.cs", SourceText.From(serializerSource, Encoding.UTF8));
+                }
+
+                Make(false, in sourceContext);
+                Make(true, in sourceContext);
+
+                if(type == typeof(string).FullName)
+                {
+                    continue;
+                }
+
+                var arraySerializerName = $"{type.Replace('.', '_')}GeneratedArraySerializer";
+
+                var serializerSource = $@"// <auto-generated />
+#nullable enable
+using Staple;
+using Staple.Internal;
+using System;
+using System.Reflection;
+using System.Text.Json;
+
+namespace StapleCodeGeneration;
+
+public class {arraySerializerName} : StaplePrimitiveGeneratedTypeArraySerializer<{type}>
+{{
+}}
+";
+
+                sourceContext.AddSource($"{arraySerializerName}.Generated.cs", SourceText.From(serializerSource, Encoding.UTF8));
+            }
+        }
+
+        private void HandleUnmanagedArraySerializers(in SourceProductionContext sourceContext, ref string source,
+            HashSet<string> unmanagedConstructibleTypes)
+        {
+            foreach (var type in unmanagedConstructibleTypes)
+            {
+                var serializerName = $"{type.Replace('.', '_')}UnmanagedArraySerializer";
+
+                source += $@"
+            Staple.Internal.TypeCache.RegisterUnmanagedArraySerializer<{type}>(new {serializerName}());
+";
+
+
+                var serializerSource = $@"// <auto-generated />
+using Staple;
+using Staple.Internal;
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+
+namespace StapleCodeGeneration;
+
+public class {serializerName} : IStapleUnmanagedArraySerializer
+{{
+    public byte[] SerializeArray(Array array)
+    {{
+        if(array is not {type}[] localArray)
+        {{
+            return null;
+        }}
+
+        var arraySpan = new Span<{type}>(localArray);
+
+        return MemoryUtils.ToByteArray(arraySpan);
+    }}
+
+    public byte[] SerializeList(IList list)
+    {{
+        if(list is not List<{type}> localList)
+        {{
+            return null;
+        }}
+
+        var byteSize = TypeCache.SizeOf(typeof({type}).ToString()) * localList.Count;
+
+        var buffer = new byte[byteSize];
+
+        var listSpan = CollectionsMarshal.AsSpan(localList);
+
+        return MemoryUtils.ToByteArray(listSpan);
+    }}
+
+    public void DeserializeArray(byte[] data, Array target)
+    {{
+        MemoryUtils.FillArrayWithBytes<{type}>(data, target);
+    }}
+}}
+";
+
+                sourceContext.AddSource($"{serializerName}.Generated.cs", SourceText.From(serializerSource, Encoding.UTF8));
+            }
+        }
+
         public void Initialize(IncrementalGeneratorInitializationContext context)
         {
 #if DEBUG && false
@@ -247,12 +463,12 @@ namespace Staple
 using System;
 using System.Runtime.InteropServices;
 
-namespace StapleCodeGeneration
+namespace StapleCodeGeneration;
+
+public static class TypeCacheRegistration
 {{
-    public static class TypeCacheRegistration
+    public static void RegisterAll()
     {{
-        public static void RegisterAll()
-        {{
 ";
 
             var types = new HashSet<string>();
@@ -768,65 +984,9 @@ namespace StapleCodeGeneration
                 constructibleTypes.Add(typeof(double).FullName);
                 constructibleTypes.Add(typeof(string).FullName);
 
-                foreach (var type in unmanagedConstructibleTypes)
-                {
-                    var serializerName = $"{type.Replace('.', '_')}UnmanagedSerializer";
+                HandleUnmanagedArraySerializers(in sourceContext, ref source, unmanagedConstructibleTypes);
 
-                    source += $@"
-            Staple.Internal.TypeCache.RegisterUnmanagedArraySerializer<{type}>(new {serializerName}());
-";
-
-
-                    var serializerSource = $@"// <auto-generated />
-using Staple;
-using Staple.Internal;
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Runtime.InteropServices;
-
-namespace StapleCodeGeneration
-{{
-    public class {serializerName} : IStapleUnmanagedArraySerializer
-    {{
-        public byte[] SerializeArray(Array array)
-        {{
-            if(array is not {type}[] localArray)
-            {{
-                return null;
-            }}
-
-            var arraySpan = new Span<{type}>(localArray);
-
-            return MemoryUtils.ToByteArray(arraySpan);
-        }}
-
-        public byte[] SerializeList(IList list)
-        {{
-            if(list is not List<{type}> localList)
-            {{
-                return null;
-            }}
-
-            var byteSize = TypeCache.SizeOf(typeof({type}).ToString()) * localList.Count;
-
-            var buffer = new byte[byteSize];
-
-            var listSpan = CollectionsMarshal.AsSpan(localList);
-
-            return MemoryUtils.ToByteArray(listSpan);
-        }}
-
-        public void DeserializeArray(byte[] data, Array target)
-        {{
-            MemoryUtils.FillArrayWithBytes<{type}>(data, target);
-        }}
-    }}
-}}
-";
-
-                    sourceContext.AddSource($"{serializerName}.Generated.cs", SourceText.From(serializerSource, Encoding.UTF8));
-                }
+                HandlePrimitiveGeneratedSerializers(in sourceContext, whitelistedTypes);
 
                 foreach (var type in types)
                 {
@@ -894,7 +1054,6 @@ namespace StapleCodeGeneration
                 }
 
                 source += $@"
-        }}
     }}
 }}";
 
