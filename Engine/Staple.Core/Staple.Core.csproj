@@ -289,6 +289,7 @@
 		<Compile Include="Serialization\MeshAsset\CombinedMeshAsset.cs" />
 		<Compile Include="Serialization\Serializer\Generators\IStapleGeneratedTypeSerializer.cs" />
 		<Compile Include="Serialization\Serializer\Generators\IStapleGeneratedTypeSerializerResolver.cs" />
+		<Compile Include="Serialization\Serializer\Generators\StaplePrimitiveGeneratedTypeListSerializer.cs" />
 		<Compile Include="Serialization\Serializer\IStapleUnmanagedArraySerializer.cs" />
 		<Compile Include="Serialization\Serializer\IStapleTypeSerializer.cs" />
 		<Compile Include="Serialization\Serializer\JsonExtensions.cs" />

@@ -1,8 +1,6 @@
 ﻿#nullable enable
 
 using System;
-using System.Diagnostics.CodeAnalysis;
-using System.Reflection;
 using System.Text.Json;
 
 namespace Staple.Internal;
@@ -26,48 +24,60 @@ public class StaplePrimitiveGeneratedTypeArraySerializer<T> : IStapleGeneratedTy
             return;
         }
 
-        byte[]? data = null;
-
-        var flags = SerializeOptimizedAttribute.OptionFlags.None;
-
         if(fieldInfo.encoded)
         {
-            if(fieldInfo.compress && settings.serializationMode != StapleSerializationMode.Binary)
+            byte[]? data = null;
+
+            var flags = SerializeOptimizedAttribute.OptionFlags.None;
+
+            if (fieldInfo.compress && settings.serializationMode != StapleSerializationMode.Binary)
             {
                 flags |= SerializeOptimizedAttribute.OptionFlags.Compress;
             }
-        }
 
-        if (fieldInfo.value is string s)
-        {
-            if (fieldInfo.useBase64)
+            if (fieldInfo.value is string s)
             {
-                flags |= SerializeOptimizedAttribute.OptionFlags.UseBase64;
+                if (fieldInfo.useBase64)
+                {
+                    flags |= SerializeOptimizedAttribute.OptionFlags.UseBase64;
+                }
+
+                data = StapleSerializer.DecodeOptimizedSerialization(s, flags);
+            }
+            else if (fieldInfo.value is byte[] b)
+            {
+                data = StapleSerializer.DecodeOptimizedSerialization(b, flags);
             }
 
-            data = StapleSerializer.DecodeOptimizedSerialization(s, flags);
-        }
-        else if(fieldInfo.value is byte[] b)
-        {
-            data = StapleSerializer.DecodeOptimizedSerialization(b, flags);
-        }
-
-        if(data is null || data.Length % TypeSize != 0)
-        {
-            var error = data is null ? "failed to decode" : "data does not match type byte size";
-
-            throw new InvalidOperationException($"{TypeName} array could not deserialized: {error}");
-        }
-
-        unsafe
-        {
-            fixed(byte *ptr = data)
+            if (data is null || data.Length % TypeSize != 0)
             {
-                var fromSpan = new Span<T>(ptr, data.Length / TypeSize);
+                var error = data is null ? "failed to decode" : "data does not match type byte size";
 
-                value = new T[fromSpan.Length];
+                throw new InvalidOperationException($"{TypeName} array could not deserialized: {error}");
+            }
 
-                fromSpan.CopyTo(value);
+            var elementCount = data.Length / TypeSize;
+
+            if(value is not T[] array)
+            {
+                value = array = new T[elementCount];
+            }
+
+            if(array.Length != elementCount)
+            {
+                Array.Resize(ref array, elementCount);
+            }
+
+            unsafe
+            {
+                fixed (byte* ptr = data)
+                {
+                    var fromSpan = new Span<T>(ptr, elementCount);
+
+                    fromSpan.CopyTo(array);
+
+                    value = array;
+                }
             }
         }
     }
