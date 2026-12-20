@@ -3683,6 +3683,7 @@ internal class ResourceManager : IWorldChangeReceiver
             (g, _) => LoadMaterialResource(g),
             (material, resource) =>
             {
+                material.needsVariantKeyUpdate = true;
                 material.materialResource = resource;
 
                 material.shaderKeywords.Clear();

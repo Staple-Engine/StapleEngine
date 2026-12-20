@@ -50,7 +50,7 @@ public sealed class Material : IGuidAsset
 
     internal StringID ShaderVariantKey { get; private set; } = "";
 
-    private bool needsVariantKeyUpdate = true;
+    internal bool needsVariantKeyUpdate = true;
 
     /// <summary>
     /// The material's main color
@@ -310,6 +310,15 @@ public sealed class Material : IGuidAsset
     }
 
     public static object Create(string path) => ResourceManager.instance.LoadMaterial(path);
+
+    internal void SetShader(Shader shader)
+    {
+        materialResource?.parameters.Clear();
+        materialResource?.parameterArray.Clear();
+        materialResource?.shader = shader;
+
+        needsVariantKeyUpdate = true;
+    }
 
     private void UpdateTextureBindingData()
     {

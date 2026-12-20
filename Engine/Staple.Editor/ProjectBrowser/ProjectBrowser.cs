@@ -1506,7 +1506,9 @@ internal class ProjectBrowser
 
                 searchContentBrowserNodes.Clear();
 
-                var assets = AssetDatabase.SearchAssets(null, assetSearchQuery);
+                var basePath = currentContentNode?.type == ProjectBrowserNodeType.Folder ? EditorUtils.GetLocalPath(currentContentNode.path) : null;
+
+                var assets = AssetDatabase.SearchAssets(basePath, assetSearchQuery, false);
 
                 foreach (var asset in assets)
                 {
@@ -1524,9 +1526,9 @@ internal class ProjectBrowser
                         {
                             path = EditorUtils.GetLocalPath(path);
 
-                            if (File.Exists(Path.Combine(basePath, path)))
+                            if (File.Exists(Path.Combine(this.basePath, path)))
                             {
-                                path = Path.Combine(basePath, path);
+                                path = Path.Combine(this.basePath, path);
                             }
                             else
                             {

@@ -442,8 +442,9 @@ public static class AssetDatabase
     /// </summary>
     /// <param name="basePath">The base path to search for, or empty/null if unused</param>
     /// <param name="query">The search query</param>
+    /// <param name="resolve">Whether to resolve the path using <see cref="assetPathResolver"/></param>
     /// <returns>A list of valid asset guids</returns>
-    public static List<string> SearchAssets(string basePath, string query)
+    public static List<string> SearchAssets(string basePath, string query, bool resolve = true)
     {
         basePath = basePath?.Replace('\\', '/');
 
@@ -489,6 +490,31 @@ public static class AssetDatabase
                     case string s when s.Equals(nameof(Text), StringComparison.OrdinalIgnoreCase):
 
                         queryTypes.Add(typeof(TextAsset).FullName);
+
+                        break;
+                }
+            }
+            else if(piece.StartsWith("in:", StringComparison.OrdinalIgnoreCase))
+            {
+                var argument = piece["in:".Length..];
+
+                switch(argument)
+                {
+                    case string s when s.Equals("assets", StringComparison.OrdinalIgnoreCase):
+
+                        basePath = "Assets";
+
+                        break;
+
+                    case string s when s.Equals("root", StringComparison.OrdinalIgnoreCase):
+
+                        basePath = null;
+
+                        break;
+
+                    default:
+
+                        basePath = argument;
 
                         break;
                 }
@@ -542,7 +568,7 @@ public static class AssetDatabase
                 {
                     var name = GetAssetName(item);
 
-                    if(string.IsNullOrEmpty(name) || !MatchesPartialQuery(name) || !MatchesBasePath(GetAssetPath(item)))
+                    if(string.IsNullOrEmpty(name) || !MatchesPartialQuery(name) || !MatchesBasePath(GetAssetPath(item, resolve)))
                     {
                         continue;
                     }
@@ -582,8 +608,9 @@ public static class AssetDatabase
     /// Gets the path to an asset by guid
     /// </summary>
     /// <param name="guid">The asset guid</param>
+    /// <param name="resolve">Whether to resolve the path using <see cref="assetPathResolver"/></param>
     /// <returns>The path or null</returns>
-    public static string GetAssetPath(string guid)
+    public static string GetAssetPath(string guid, bool resolve = true)
     {
         if(string.IsNullOrEmpty(guid) ||
             !database.assets.TryGetValue(guid, out var container) ||
@@ -594,7 +621,12 @@ public static class AssetDatabase
 
         var path = container[0].path;
 
-        return assetPathResolver?.Invoke(path) ?? path;
+        if(resolve)
+        {
+            return (assetPathResolver?.Invoke(path) ?? path)?.Replace('\\', '/');
+        }
+
+        return path;
     }
 
     /// <summary>
@@ -602,8 +634,9 @@ public static class AssetDatabase
     /// </summary>
     /// <param name="guid">The asset guid</param>
     /// <param name="prefix">The prefix to search for</param>
+    /// <param name="resolve">Whether to resolve the path using <see cref="assetPathResolver"/></param>
     /// <returns>The path or null</returns>
-    public static string GetAssetPath(string guid, string prefix)
+    public static string GetAssetPath(string guid, string prefix, bool resolve = true)
     {
         var assetsPrefix = "Assets/" + prefix;
 
@@ -632,7 +665,12 @@ public static class AssetDatabase
             return null;
         }
 
-        return assetPathResolver?.Invoke(path) ?? path;
+        if(resolve)
+        {
+            return (assetPathResolver?.Invoke(path) ?? path)?.Replace('\\', '/');
+        }
+
+        return path;
     }
 
     /// <summary>

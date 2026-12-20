@@ -634,7 +634,20 @@ internal partial class StapleEditor
 
     private Action messageBoxNoAction;
 
-    internal bool RefreshingAssets { get; private set; } = false;
+    private int refreshAssetsCounter;
+
+    internal bool RefreshingAssets
+    {
+        get
+        {
+            lock(backgroundLock)
+            {
+                return refreshAssetsCounter > 0;
+            }
+        }
+    }
+
+    internal Action onFinishedRefreshingAssets;
 
     private string projectToLoad;
 
@@ -1386,7 +1399,8 @@ internal partial class StapleEditor
 
             lock (backgroundLock)
             {
-                if (window.HasFocus && !showingProgress && (backgroundHandles.Count == 0 || backgroundHandles.All(x => x.Completed)))
+                if (window.HasFocus && !RefreshingAssets && !showingProgress &&
+                    (backgroundHandles.Count == 0 || backgroundHandles.All(x => x.Completed)))
                 {
                     if ((editorSettings.autoRecompile || forceGameRecompile) && needsGameRecompile)
                     {

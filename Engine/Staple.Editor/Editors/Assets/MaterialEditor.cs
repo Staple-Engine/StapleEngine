@@ -551,36 +551,11 @@ internal class MaterialEditor : AssetEditor
                             ResourceManager.instance.IterateMaterials(material.guid,
                                 (materialInstance) =>
                                 {
-                                    materialInstance?.materialResource?.parameters.Clear();
-                                    materialInstance?.materialResource?.parameterArray.Clear();
-                                    materialInstance?.materialResource?.shader = s;
+                                    materialInstance?.SetShader(s);
 
-                                    foreach (var uniform in s.shaderResource.metadata.uniforms)
+                                    foreach(var parameter in material.parameters)
                                     {
-                                        if (uniform.type == ShaderUniformType.Float &&
-                                            uniform.name.EndsWith("Set") && s.shaderResource.metadata.uniforms
-                                                .Any(x => x.type == ShaderUniformType.Texture &&
-                                                    x.name == uniform.name[..^"Set".Length]))
-                                        {
-                                            continue;
-                                        }
-
-                                        var type = ParameterType(uniform.type);
-
-                                        if (type == (MaterialParameterType)(-1))
-                                        {
-                                            continue;
-                                        }
-
-                                        var parameter = new MaterialParameter()
-                                        {
-                                            type = type,
-                                            source = MaterialParameterSource.Uniform,
-                                        };
-
-                                        InitializeMaterialParameter(parameter, uniform);
-
-                                        ApplyMaterialInstanceParameter(uniform.name, parameter, materialInstance);
+                                        ApplyMaterialInstanceParameter(parameter.Key, parameter.Value, materialInstance);
                                     }
 
                                     foreach (var uniform in s.shaderResource.metadata.instanceParameters)

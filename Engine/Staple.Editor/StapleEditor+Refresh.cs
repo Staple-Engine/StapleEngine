@@ -21,6 +21,39 @@ internal partial class StapleEditor
         AssetSerialization.SceneExtension,
     ];
 
+    /// <summary>
+    /// Pushes an asset refresh phase. Used to make <see cref="RefreshingAssets"/> easier to manage.
+    /// </summary>
+    private void PushAssetRefresh()
+    {
+        lock(backgroundLock)
+        {
+            refreshAssetsCounter++;
+        }
+    }
+
+    /// <summary>
+    /// Pops an asset refresh phase. Used to make <see cref="RefreshingAssets"/> easier to manage.
+    /// </summary>
+    private void PopAssetRefresh()
+    {
+        lock (backgroundLock)
+        {
+            refreshAssetsCounter--;
+
+            if(refreshAssetsCounter <= 0)
+            {
+                refreshAssetsCounter = 0;
+
+                var finish = onFinishedRefreshingAssets;
+
+                onFinishedRefreshingAssets = null;
+
+                finish?.Invoke();
+            }
+        }
+    }
+
     private void RecordScene()
     {
         var scenePath = Path.Combine(BasePath, "Cache", $"LastScene.{AssetSerialization.SceneExtension}");
@@ -74,16 +107,28 @@ internal partial class StapleEditor
     /// <param name="updateProject">Whether to update the project</param>
     public void RefreshAssets(bool updateProject, Action onFinish)
     {
-        QueryChangedAssets(currentPlatform, (assets) =>
+        void Finish()
         {
-            RefreshStaging(currentPlatform, () =>
+            QueryChangedAssets(currentPlatform, (assets) =>
             {
-                RefreshChangedAssets(assets);
+                RefreshStaging(currentPlatform, () =>
+                {
+                    RefreshChangedAssets(assets);
 
-                onFinish?.Invoke();
-            },
-            updateProject ? StagingRefreshFlags.UpdateProject | StagingRefreshFlags.CheckBuild : StagingRefreshFlags.CheckBuild);
-        });
+                    onFinish?.Invoke();
+                },
+                updateProject ? StagingRefreshFlags.UpdateProject | StagingRefreshFlags.CheckBuild : StagingRefreshFlags.CheckBuild);
+            });
+        }
+
+        if (RefreshingAssets)
+        {
+            onFinishedRefreshingAssets += Finish;
+
+            return;
+        }
+
+        Finish();
     }
 
     /// <summary>
@@ -93,10 +138,14 @@ internal partial class StapleEditor
     /// <param name="onFinish">A callback with a list of changed assets</param>
     public void QueryChangedAssets(AppPlatform platform, Action<string[]> onFinish)
     {
-        lock (backgroundLock)
+        if(RefreshingAssets)
         {
-            RefreshingAssets = true;
+            onFinishedRefreshingAssets += () => QueryChangedAssets(platform, onFinish);
+
+            return;
         }
+
+        PushAssetRefresh();
 
         projectBrowser.UpdateProjectBrowserNodes();
 
@@ -106,10 +155,7 @@ internal partial class StapleEditor
 
             if (projectAppSettings == null)
             {
-                lock (backgroundLock)
-                {
-                    RefreshingAssets = false;
-                }
+                PopAssetRefresh();
 
                 return;
             }
@@ -188,10 +234,7 @@ internal partial class StapleEditor
                                 changes.Add(m);
                             });
 
-                        lock (backgroundLock)
-                        {
-                            RefreshingAssets = false;
-                        }
+                        PopAssetRefresh();
 
                         ThreadHelper.Dispatch(() =>
                         {
@@ -201,10 +244,7 @@ internal partial class StapleEditor
                 }
                 catch (Exception)
                 {
-                    lock (backgroundLock)
-                    {
-                        RefreshingAssets = false;
-                    }
+                    PopAssetRefresh();
 
                     ThreadHelper.Dispatch(() =>
                     {
@@ -316,7 +356,6 @@ internal partial class StapleEditor
         }
     }
 
-
     /// <summary>
     /// Refreshes the assets cache and optionally updates the C# project
     /// </summary>
@@ -337,9 +376,10 @@ internal partial class StapleEditor
                 RecordScene();
             }
 
+            PushAssetRefresh();
+
             lock (backgroundLock)
             {
-                RefreshingAssets = true;
                 needsRefreshStaging = false;
             }
         }
@@ -354,10 +394,7 @@ internal partial class StapleEditor
             {
                 if (projectAppSettings == null)
                 {
-                    lock (backgroundLock)
-                    {
-                        RefreshingAssets = false;
-                    }
+                    PopAssetRefresh();
 
                     return;
                 }
@@ -447,18 +484,12 @@ internal partial class StapleEditor
                                     }
                                 });
 
-                            lock (backgroundLock)
-                            {
-                                RefreshingAssets = false;
-                            }
+                            PopAssetRefresh();
                         }
                     }
                     catch (Exception)
                     {
-                        lock (backgroundLock)
-                        {
-                            RefreshingAssets = false;
-                        }
+                        PopAssetRefresh();
                     }
 
                     if (editorMode == EditorMode.Normal)
