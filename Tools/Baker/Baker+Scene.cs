@@ -78,7 +78,7 @@ static partial class Program
                     //Console.WriteLine($"\t\t -> {outputFile}");
 
                     string text;
-                    SceneDataContainer metadata;
+                    SceneDataContainer metadata = null;
 
                     try
                     {
@@ -97,9 +97,25 @@ static partial class Program
                     }
                     catch (Exception e)
                     {
-                        Console.WriteLine($"\t\tError: Metadata is corrupted");
+                        try
+                        {
+                            var objects = JsonSerializer.Deserialize(text, SceneObjectSerializationContext.Default.ListSceneObject);
 
-                        return;
+                            if(objects != null)
+                            {
+                                metadata = new()
+                                {
+                                    lightSettings = new(),
+                                    objects = [.. objects],
+                                };
+                            }
+                        }
+                        catch (Exception e2)
+                        {
+                            Console.WriteLine($"\t\tError: Metadata is corrupted");
+
+                            return;
+                        }
                     }
 
                     if (metadata == null)

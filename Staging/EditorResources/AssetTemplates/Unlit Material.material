@@ -1,0 +1,30 @@
+{
+  "shader": "1ca9a72c-161e-44db-ad76-bf0ae432f78b",
+  "parameters": {
+    "diffuseTexture": {
+      "type": "Texture",
+      "textureValue": null,
+      "source": "Uniform"
+    },
+    "diffuseColor": {
+      "type": "Color",
+      "colorValue": {
+        "r": 255,
+        "g": 255,
+        "b": 255,
+        "a": 255
+      },
+      "source": "Uniform"
+    },
+    "alphaThreshold": {
+      "type": "Float",
+      "floatValue": 0.25,
+      "source": "Uniform"
+    }
+  },
+  "enabledShaderVariants": [],
+  "cullingMode": "Back",
+  "overrideShaderRenderQueue": false,
+  "renderQueue": "Opaque",
+  "renderQueueOffset": 0
+}

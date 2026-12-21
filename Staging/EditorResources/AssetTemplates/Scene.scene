@@ -1,88 +1,117 @@
-[
-  {
-    "kind": "Entity",
-    "name": "Camera",
-    "ID": 1,
-    "parent": 0,
-    "transform": {
-      "position": {
-        "x": 0.0,
-        "y": 0.0,
-        "z": 10.0
-      },
-      "rotation": {
-        "x": 0.0,
-        "y": 0.0,
-        "z": 0.0
-      },
-      "scale": {
-        "x": 1.0,
-        "y": 1.0,
-        "z": 1.0
-      }
-    },
-    "components": [
-      {
-        "type": "Staple.Camera",
-        "data": {
-          "viewMode": "Default",
-          "clearMode": "Skybox",
-          "cameraType": "Perspective",
-          "orthographicSize": 5.0,
-          "fov": 90.0,
-          "nearPlane": 0.01,
-          "farPlane": 1000.0,
-          "viewport": {
-            "x": 0.0,
-            "y": 0.0,
-            "z": 1.0,
-            "w": 1.0
-          },
-          "clearColor": "#007FFFFF",
-          "cullingLayers": 4294967295,
-		  "skyMaterial": "020a80f9-1ebf-4289-8074-c871dc235c48"
+{
+  "objects": [
+    {
+      "kind": "Entity",
+      "name": "Camera",
+      "ID": 1,
+      "parent": 0,
+      "transform": {
+        "position": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 10.0
+        },
+        "rotation": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "scale": {
+          "x": 1.0,
+          "y": 1.0,
+          "z": 1.0
         }
-      }
-    ],
-    "layer": "Default",
-    "enabled": true,
-    "prefabGuid": null,
-    "prefabLocalID": 0
-  },
-  {
-    "kind": "Entity",
-    "name": "Directional Light",
-    "ID": 2,
-    "parent": 0,
-    "transform": {
-      "position": {
-        "x": 0.0,
-        "y": 0.0,
-        "z": 0.0
       },
-      "rotation": {
-        "x": 0.0,
-        "y": 0.0,
-        "z": 0.0
-      },
-      "scale": {
-        "x": 1.0,
-        "y": 1.0,
-        "z": 1.0
-      }
-    },
-    "components": [
-      {
-        "type": "Staple.Light",
-        "data": {
-          "type": "Directional",
-          "color": "#FFFFFFFF"
+      "components": [
+        {
+          "type": "Staple.Camera",
+          "data": {
+            "viewMode": "Default",
+            "clearMode": "Skybox",
+            "cameraType": "Perspective",
+            "orthographicSize": 5.0,
+            "fov": 90.0,
+            "nearPlane": 0.01,
+            "farPlane": 1000.0,
+            "viewport": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 1.0,
+              "w": 1.0
+            },
+            "depth": 0.0,
+            "clearColor": "#007FFFFF",
+            "cullingLayers": 4294967295,
+            "skyMaterial": "020a80f9-1ebf-4289-8074-c871dc235c48",
+            "Enabled": true
+          }
         }
-      }
-    ],
-    "layer": "Default",
-    "enabled": true,
-    "prefabGuid": null,
-    "prefabLocalID": 0
+      ],
+      "layer": "Default",
+      "enabled": true,
+      "prefabGuid": null,
+      "prefabLocalID": 0,
+      "hierarchyVisibility": "None"
+    },
+    {
+      "kind": "Entity",
+      "name": "Directional Light",
+      "ID": 2,
+      "parent": 0,
+      "transform": {
+        "position": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "rotation": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "scale": {
+          "x": 1.0,
+          "y": 1.0,
+          "z": 1.0
+        }
+      },
+      "components": [
+        {
+          "type": "Staple.Light",
+          "data": {
+            "type": "Directional",
+            "color": "#FFFFFFFF",
+            "intensity": 1.0,
+            "range": 1.0,
+            "Enabled": true
+          }
+        }
+      ],
+      "layer": "Default",
+      "enabled": true,
+      "prefabGuid": null,
+      "prefabLocalID": 0,
+      "hierarchyVisibility": "None"
+    }
+  ],
+  "lightSettings": {
+    "useGlobalLightSettings": true,
+    "enableLighting": true,
+    "ambientLight": {
+      "r": 0.2118,
+      "g": 0.2275,
+      "b": 0.2588,
+      "a": 1.0
+    },
+    "fogType": "None",
+    "fogColor": {
+      "r": 0.2118,
+      "g": 0.2275,
+      "b": 0.2588,
+      "a": 1.0
+    },
+    "fogDensity": 0.01,
+    "fogStart": 1.0,
+    "fogEnd": 15.0
   }
-]
+}
