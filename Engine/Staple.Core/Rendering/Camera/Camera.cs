@@ -32,11 +32,6 @@ public partial class Camera : VersionableComponent, IComponentDisposable
     }
 
     /// <summary>
-    /// How to render elements of the camera
-    /// </summary>
-    public partial CameraViewMode viewMode { get; set; }
-
-    /// <summary>
     /// How to clear the camera
     /// </summary>
     public partial CameraClearMode clearMode { get; set; }
@@ -123,7 +118,6 @@ public partial class Camera : VersionableComponent, IComponentDisposable
 
     public Camera()
     {
-        viewMode = CameraViewMode.Default;
         clearMode = CameraClearMode.SolidColor;
         cameraType = CameraType.Perspective;
         orthographicSize = 5;
