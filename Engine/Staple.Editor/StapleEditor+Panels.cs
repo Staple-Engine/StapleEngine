@@ -1833,61 +1833,6 @@ internal partial class StapleEditor
         }
     }
 
-    private void MessageBoxPopup(ImGuiIOPtr io)
-    {
-        if (wasShowingMessageBox != showingMessageBox && showingMessageBox)
-        {
-            ImGui.OpenPopup("ShowingMessageBox");
-        }
-
-        if (showingMessageBox)
-        {
-            ImGui.SetNextWindowPos(new Vector2((io.DisplaySize.X - 300) / 2, (io.DisplaySize.Y - 200) / 2));
-            ImGui.SetNextWindowSize(new Vector2(300, 200));
-
-            if(ImGui.BeginPopupModal("ShowingMessageBox", ref showingMessageBox,
-                ImGuiWindowFlags.NoTitleBar |
-                ImGuiWindowFlags.NoDocking |
-                ImGuiWindowFlags.NoResize |
-                ImGuiWindowFlags.NoMove))
-            {
-                ImGui.TextWrapped(messageBoxMessage);
-
-                if (messageBoxYesTitle != null && messageBoxNoTitle != null)
-                {
-                    if (ImGui.Button($"{messageBoxYesTitle ?? ""}##MESSAGE_BOX_YES"))
-                    {
-                        showingMessageBox = false;
-
-                        EditorGUI.ExecuteHandler(messageBoxYesAction, "Message Box Yes");
-                    }
-
-                    ImGui.SameLine();
-
-                    if (ImGui.Button($"{messageBoxNoTitle ?? ""}##MESSAGE_BOX_NO"))
-                    {
-                        showingMessageBox = false;
-
-                        EditorGUI.ExecuteHandler(messageBoxNoAction, "Message Box Yes");
-                    }
-                }
-                else
-                {
-                    if (ImGui.Button($"{messageBoxYesTitle ?? ""}##MESSAGE_BOX_YES"))
-                    {
-                        showingMessageBox = false;
-
-                        EditorGUI.ExecuteHandler(messageBoxYesAction, "Message Box Yes");
-                    }
-                }
-
-                ImGui.EndPopup();
-            }
-        }
-
-        wasShowingMessageBox = showingMessageBox;
-    }
-
     private void ZoomInEntity(Entity entity)
     {
         if(!entity.TryGetComponent<Transform>(out var transform))

@@ -620,20 +620,6 @@ internal partial class StapleEditor
 
     private FileSystemWatcher fileSystemWatcher;
 
-    private bool wasShowingMessageBox = false;
-
-    private bool showingMessageBox = false;
-
-    private string messageBoxMessage;
-
-    private string messageBoxYesTitle;
-
-    private string messageBoxNoTitle;
-
-    private Action messageBoxYesAction;
-
-    private Action messageBoxNoAction;
-
     private int refreshAssetsCounter;
 
     internal bool RefreshingAssets
@@ -1433,7 +1419,6 @@ internal partial class StapleEditor
             EditorGUI.OnFrameEnd();
 
             ProgressPopup(io);
-            MessageBoxPopup(io);
 
             ImGuiProxy.instance.EndFrame();
 

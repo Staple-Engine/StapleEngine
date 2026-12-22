@@ -365,12 +365,12 @@ public static class EditorUtils
 
     public static void ShowMessageBox(string message, string buttonTitle, Action callback)
     {
-        StapleEditor.instance.ShowMessageBox(message, buttonTitle, callback);
+        Platform.platformProvider.ShowMessageBox(MessageBoxType.Information, "Information", message, buttonTitle, null, callback);
     }
 
     public static void ShowMessageBox(string message, string yesTitle, string noTitle, Action onYes, Action onNo)
     {
-        StapleEditor.instance.ShowMessageBox(message, yesTitle, noTitle, onYes, onNo);
+        Platform.platformProvider.ShowMessageBox(MessageBoxType.Information, "Information", message, yesTitle, noTitle, onYes, onNo);
     }
 
     /// <summary>

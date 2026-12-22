@@ -174,6 +174,11 @@ public readonly struct AABB
     /// <returns>The AABB</returns>
     public static AABB CreateFromPoints(Span<Vector3> points)
     {
+        if(points.Length == 0)
+        {
+            return default;
+        }
+
         var min = Vector3.One * 999999;
         var max = Vector3.One * -999999;
 

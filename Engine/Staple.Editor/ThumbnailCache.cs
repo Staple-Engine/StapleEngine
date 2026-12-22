@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
+using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -28,6 +30,7 @@ internal class ThumbnailCache
         Thumbnail,
         Mesh,
         Material,
+        Prefab,
     }
 
     private class RenderRequest
@@ -281,6 +284,337 @@ internal class ThumbnailCache
                             if(texture.Format == TextureFormat.BGRA8)
                             {
                                 for(var i = 0; i < data.Length; i+=4)
+                                {
+                                    (data[i], data[i + 2]) = (data[i + 2], data[i]);
+                                }
+                            }
+
+                            var rawTextureData = new RawTextureData()
+                            {
+                                colorComponents = StandardTextureColorComponents.RGBA,
+                                width = texture.Width,
+                                height = texture.Height,
+                                data = data,
+                            };
+
+                            renderTarget.Destroy();
+
+                            try
+                            {
+                                var pngData = rawTextureData.EncodePNG();
+
+                                File.WriteAllBytes(thumbnailPath, pngData);
+                            }
+                            catch (Exception)
+                            {
+                            }
+
+                            texture = Texture.CreatePixels(request.path, rawTextureData.data,
+                                (ushort)rawTextureData.width, (ushort)rawTextureData.height,
+                                new TextureMetadata()
+                                {
+                                    useMipmaps = false,
+                                },
+                                TextureFormat.RGBA8);
+
+                            if (texture != null)
+                            {
+                                lock (renderRequestLock)
+                                {
+                                    cachedThumbnails.AddOrSetKey(request.path, new TextureInfo()
+                                    {
+                                        texture = texture,
+                                        cachePath = cachePath,
+                                    });
+
+                                    cachedTextureData.AddOrSetKey(request.path, rawTextureData);
+                                }
+                            }
+
+                            Cleanup();
+                        });
+
+                        return;
+                    }
+
+                    try
+                    {
+                        var data = File.ReadAllBytes(thumbnailPath);
+
+                        rawTextureData = Texture.LoadStandard(data, StandardTextureColorComponents.RGBA);
+                    }
+                    catch (Exception)
+                    {
+                        Cleanup();
+
+                        break;
+                    }
+
+                    if (rawTextureData == null)
+                    {
+                        Cleanup();
+
+                        break;
+                    }
+
+                    var texture = Texture.CreatePixels(request.path, rawTextureData.data,
+                        (ushort)rawTextureData.width, (ushort)rawTextureData.height,
+                        new TextureMetadata()
+                        {
+                            useMipmaps = false,
+                        },
+                        TextureFormat.RGBA8);
+
+                    if (texture != null)
+                    {
+                        lock (renderRequestLock)
+                        {
+                            cachedThumbnails.AddOrSetKey(request.path, new TextureInfo()
+                            {
+                                texture = texture,
+                                cachePath = cachePath,
+                            });
+
+                            cachedTextureData.AddOrSetKey(request.path, rawTextureData);
+                        }
+                    }
+
+                    Cleanup();
+                }
+
+                break;
+            case RenderRequestType.Prefab:
+                {
+                    var platform = Platform.CurrentPlatform;
+
+                    if (!platform.HasValue)
+                    {
+                        Cleanup();
+
+                        break;
+                    }
+
+                    var cachePath = EditorUtils.GetLocalPath(request.path);
+
+                    var guid = AssetDatabase.GetAssetGuid(cachePath);
+
+                    if (guid == null && AssetDatabase.GetAssetType(request.path) == typeof(Mesh).FullName)
+                    {
+                        guid = request.path;
+                    }
+
+                    if (guid == null)
+                    {
+                        Cleanup();
+
+                        break;
+                    }
+
+                    var thumbnailPath = Path.Combine(basePath, "Cache", "Thumbnails");
+
+                    try
+                    {
+                        Directory.CreateDirectory(thumbnailPath);
+                    }
+                    catch (Exception)
+                    {
+                    }
+
+                    thumbnailPath = Path.Combine(thumbnailPath, EditorUtils.GetLocalPath(request.path));
+
+                    try
+                    {
+                        Directory.CreateDirectory(Path.GetDirectoryName(thumbnailPath));
+                    }
+                    catch (Exception)
+                    {
+                    }
+
+                    var lastModified = DateTime.MinValue;
+                    var lastLocalModified = lastModified;
+
+                    try
+                    {
+                        if (File.Exists(thumbnailPath))
+                        {
+                            lastModified = File.GetLastWriteTime(thumbnailPath);
+                        }
+                    }
+                    catch (Exception)
+                    {
+                        lastLocalModified = DateTime.Now;
+                    }
+
+                    try
+                    {
+                        lastLocalModified = File.GetLastWriteTime(request.path);
+                    }
+                    catch (Exception)
+                    {
+                    }
+
+                    RawTextureData rawTextureData;
+
+                    if (lastLocalModified >= lastModified)
+                    {
+                        var prefab = ResourceManager.instance.LoadPrefab(cachePath, true);
+
+                        if (prefab == null)
+                        {
+                            Cleanup();
+
+                            break;
+                        }
+
+                        var renderTarget = RenderTarget.Create(ThumbnailSize, ThumbnailSize);
+
+                        if (renderTarget == null)
+                        {
+                            Cleanup();
+
+                            return;
+                        }
+
+                        var tempEntity = SceneSerialization.InstantiatePrefab(default, prefab.data);
+
+                        if (!tempEntity.IsValid)
+                        {
+                            Cleanup();
+
+                            renderTarget.Destroy();
+
+                            return;
+                        }
+
+                        var bounds = new List<Vector3>();
+
+                        void GatherBounds(Entity entity)
+                        {
+                            if(entity.Transform is not Transform t)
+                            {
+                                return;
+                            }
+
+                            bounds.Add(t.Position);
+
+                            if (entity.TryGetComponent<Renderable>(out var renderable))
+                            {
+                                try
+                                {
+                                    Mesh mesh = null;
+
+                                    if (renderable.GetType().GetField(nameof(MeshRenderer.mesh), BindingFlags.Instance | BindingFlags.Public)
+                                        is FieldInfo f &&
+                                        f.GetValue(renderable) is Mesh m)
+                                    {
+                                        mesh = m;
+                                    }
+                                    else if (renderable.GetType().GetProperty(nameof(MeshRenderer.mesh), BindingFlags.Instance | BindingFlags.Public)
+                                        is PropertyInfo p &&
+                                        p.GetGetMethod()?.Invoke(renderable, []) is Mesh m2)
+                                    {
+                                        mesh = m2;
+                                    }
+
+                                    if(mesh != null)
+                                    {
+                                        var corners = mesh.bounds.Transform(t).Corners;
+
+                                        foreach (var corner in corners)
+                                        {
+                                            bounds.Add(corner);
+                                        }
+                                    }
+                                }
+                                catch(Exception e)
+                                {
+                                }
+                            }
+
+                            foreach(var child in t.Children)
+                            {
+                                GatherBounds(child.Entity);
+                            }
+                        }
+
+                        GatherBounds(tempEntity);
+
+                        var prefabBounds = AABB.CreateFromPoints(CollectionsMarshal.AsSpan(bounds));
+
+                        tempEntity.Transform.LocalPosition = -prefabBounds.center;// / 2;
+
+                        tempEntity.SetLayer((uint)LayerMask.NameToLayer(StapleEditor.RenderTargetLayerName), true);
+
+                        var camera = new Camera()
+                        {
+                            cameraType = CameraType.Perspective,
+                            clearMode = CameraClearMode.SolidColor,
+                            clearColor = Color.Clear,
+                            nearPlane = 0.001f,
+                            farPlane = 1000,
+                            fov = 90,
+                            cullingLayers = new(LayerMask.GetMask(StapleEditor.RenderTargetLayerName)),
+                        };
+
+                        var size = Math.Max(prefabBounds.size.X, prefabBounds.size.Y, prefabBounds.size.Z);
+                        var distance = size * 0.5f / Math.Tan(camera.fov * 0.5f * Math.Deg2Rad) * 2;
+
+                        var cameraTransform = new Transform
+                        {
+                            LocalRotation = Quaternion.Euler(30, -30, 0),
+                        };
+
+                        cameraTransform.Position -= cameraTransform.Forward * distance;
+
+                        var overrideLights = LightSystem.OverrideLights;
+                        var overrideAmbientColor = LightSystem.OverrideAmbientColor;
+
+                        var lightEntity = Entity.Create("RenderLight", out Transform lightTransform, out Light light);
+
+                        lightEntity.SetLayer((uint)LayerMask.NameToLayer(StapleEditor.RenderTargetLayerName), false);
+
+                        lightTransform.LocalRotation = Quaternion.Euler(30, 0, 0);
+
+                        light.type = LightType.Directional;
+                        light.color = Color.White;
+
+                        var cameraTransformMatrix = cameraTransform.Matrix;
+                        var cameraProjection = Camera.ProjectionCustomSize(camera, Vector2Int.One * ThumbnailSize);
+
+                        LightSystem.OverrideLights = [light];
+
+                        LightSystem.OverrideAmbientColor = Color.Black;
+
+                        RenderSystem.Render(renderTarget, camera.clearMode, camera.clearColor, new(0, 0, 1, 1),
+                            in cameraTransformMatrix, in cameraProjection, cameraTransform.Position, cameraTransform.Forward,
+                            new(LayerMask.GetMask(StapleEditor.RenderTargetLayerName)),
+                            () =>
+                            {
+                                RenderSystem.Instance.RenderEntity(camera, cameraTransform,
+                                    tempEntity, tempEntity.GetComponent<Transform>(), false);
+                            },
+                            ref lightBuffer);
+
+                        LightSystem.OverrideLights = overrideLights;
+                        LightSystem.OverrideAmbientColor = overrideAmbientColor;
+
+                        renderTarget.GetColorTexture(0).ReadPixels((texture, data) =>
+                        {
+                            tempEntity.Destroy();
+                            lightEntity.Destroy();
+
+                            if (texture == null || data == null)
+                            {
+                                Cleanup();
+
+                                renderTarget.Destroy();
+
+                                return;
+                            }
+
+                            if (texture.Format == TextureFormat.BGRA8)
+                            {
+                                for (var i = 0; i < data.Length; i += 4)
                                 {
                                     (data[i], data[i + 2]) = (data[i + 2], data[i]);
                                 }
@@ -1073,7 +1407,8 @@ internal class ThumbnailCache
             extension.Length > 0 &&
             (!AssetSerialization.TextureExtensions.Contains(extension[1..]) &&
             !AssetSerialization.MeshExtensions.Contains(extension[1..]) &&
-            extension != $".{AssetSerialization.MaterialExtension}"))
+            extension != $".{AssetSerialization.MaterialExtension}") &&
+            extension != $".{AssetSerialization.PrefabExtension}")
         {
             return null;
         }
@@ -1110,6 +1445,18 @@ internal class ThumbnailCache
         else if(extension == $".{AssetSerialization.MaterialExtension}" || AssetDatabase.GetAssetType(path) == typeof(Material).FullName)
         {
             type = RenderRequestType.Material;
+
+            QueueMainThreadRequest(path, new RenderRequest()
+            {
+                path = path,
+                type = type,
+            });
+
+            return null;
+        }
+        else if (extension == $".{AssetSerialization.PrefabExtension}" || AssetDatabase.GetAssetType(path) == typeof(Prefab).FullName)
+        {
+            type = RenderRequestType.Prefab;
 
             QueueMainThreadRequest(path, new RenderRequest()
             {

@@ -55,7 +55,8 @@ internal partial class StapleEditor
 
             if (projectInfo.stapleVersion != StapleVersion)
             {
-                ShowMessageBox($"Project version is not compatible\nGot {projectInfo.stapleVersion}, expected: {StapleVersion}", "OK", null);
+                EditorUtils.ShowMessageBox($"Project version is not compatible\nGot {projectInfo.stapleVersion}, expected: {StapleVersion}",
+                    "OK", null);
 
                 return;
             }

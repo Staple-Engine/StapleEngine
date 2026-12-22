@@ -380,7 +380,8 @@ internal partial class StapleEditor
 
                                     if(!CreateProject(gameTemplateTargetFolder))
                                     {
-                                        ShowMessageBox("Failed to create project! Please ensure the folder exists and you have proper permissions!",
+                                        EditorUtils.ShowMessageBox(
+                                            "Failed to create project! Please ensure the folder exists and you have proper permissions!",
                                             "OK", null);
 
                                         return;
@@ -401,7 +402,7 @@ internal partial class StapleEditor
                                         !EditorUtils.CopyFile(iconPath, targetIconPath) ||
                                         !EditorUtils.CopyFile(iconPath, targetIconForegroundPath))
                                     {
-                                        ShowMessageBox("Failed to copy project resources! Please ensure the target folder exists and you have proper permissions!", "OK", null);
+                                        EditorUtils.ShowMessageBox("Failed to copy project resources! Please ensure the target folder exists and you have proper permissions!", "OK", null);
 
                                         return;
                                     }
@@ -416,7 +417,7 @@ internal partial class StapleEditor
                                     }
                                     catch(System.Exception)
                                     {
-                                        ShowMessageBox("Failed to copy project resources! Please ensure the target folder exists and you have proper permissions!", "OK", null);
+                                        EditorUtils.ShowMessageBox("Failed to copy project resources! Please ensure the target folder exists and you have proper permissions!", "OK", null);
 
                                         return;
                                     }

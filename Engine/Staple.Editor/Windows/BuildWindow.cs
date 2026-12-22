@@ -183,7 +183,7 @@ internal class BuildWindow : EditorWindow
                         {
                             StapleEditor.instance.HideBackgroundProcess();
 
-                            StapleEditor.instance.ShowMessageBox(message, "OK", null);
+                            EditorUtils.ShowMessageBox(message, "OK", null);
                         },
                         (platform, finish) => StapleEditor.instance.RefreshStaging(platform, finish, StagingRefreshFlags.None),
                         () =>
@@ -192,7 +192,7 @@ internal class BuildWindow : EditorWindow
 
                             Log.Info("Player built successfully!");
 
-                            StapleEditor.instance.ShowMessageBox("Player built successfully!", "OK", null);
+                            EditorUtils.ShowMessageBox("Player built successfully!", "OK", null);
                         });
                 },
                 null);
@@ -222,7 +222,7 @@ internal class BuildWindow : EditorWindow
                         {
                             StapleEditor.instance.HideBackgroundProcess();
 
-                            StapleEditor.instance.ShowMessageBox(message, "OK", null);
+                            EditorUtils.ShowMessageBox(message, "OK", null);
                         },
                         (platform, finish) => StapleEditor.instance.RefreshStaging(platform, finish, StagingRefreshFlags.None),
                         () =>
@@ -231,7 +231,7 @@ internal class BuildWindow : EditorWindow
 
                             Log.Info("Assets built successfully!");
 
-                            StapleEditor.instance.ShowMessageBox("Assets built successfully!", "OK", null);
+                            EditorUtils.ShowMessageBox("Assets built successfully!", "OK", null);
                         });
                 },
                 null);
