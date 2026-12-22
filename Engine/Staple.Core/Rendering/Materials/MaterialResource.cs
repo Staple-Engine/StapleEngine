@@ -492,6 +492,28 @@ internal class MaterialResource
             parameterArray.Add(parameter);
         }
 
+        if (parameter.hasTexture)
+        {
+            var sizeName = $"{parameter.name}Size";
+
+            var sizeHandle = shader.GetUniformHandle(sizeName, shaderVariantKey);
+
+            if (sizeHandle.TryGetUniform(shader, out var uniform))
+            {
+                if (uniform.uniform.type == ShaderUniformType.Vector2)
+                {
+                    SetVector2(sizeName, parameter.textureValue.Size, MaterialParameterSource.Uniform, shaderVariantKey);
+                }
+                else if (uniform.uniform.type == ShaderUniformType.Vector4)
+                {
+                    var size = (Vector2)parameter.textureValue.Size;
+                    var inverseSize = Vector2.One / size;
+
+                    SetVector4(sizeName, new(size.X, size.Y, inverseSize.X, inverseSize.Y), MaterialParameterSource.Uniform, shaderVariantKey);
+                }
+            }
+        }
+
         if (parameter.shaderHandle.Variant == null)
         {
             return;

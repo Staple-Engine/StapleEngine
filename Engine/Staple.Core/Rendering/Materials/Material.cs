@@ -1010,7 +1010,7 @@ public sealed class Material : IGuidAsset
 
                 case MaterialParameterType.Int:
 
-                    shader.SetFloat(ShaderVariantKey, parameter.shaderHandle, parameter.intValue);
+                    shader.SetInt(ShaderVariantKey, parameter.shaderHandle, parameter.intValue);
 
                     break;
 
